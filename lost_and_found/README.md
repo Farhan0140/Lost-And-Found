@@ -163,7 +163,7 @@ Summary:
 | POST | `/device/events` `{ bootId, events }` | door/IR/servo events, batched, re-sendable |
 | POST | `/device/commands/:id/ack` | after executing a force-open |
 
-Device events: `boot`, `unlocked`, `locked`, `door_opened`, `door_closed`, `item_detected`, `item_removed`, **`door_closed_settled { itemPresent }`** (IR stable for 3 s after the door closed — this is what marks an item stored or collected), `door_open_too_long`, `error`.
+Device events: `boot`, `unlocked`, `locked`, `door_opened`, `door_closed`, `item_detected`, `item_removed`, **`door_closed_settled { itemPresent }`** (door closed for 1 s with an unchanged IR reading — this is what marks an item stored or collected), `door_open_too_long`, `error`.
 
 ## 7. Decisions made in REVIEW_ANSWERS.md (all defaults)
 
