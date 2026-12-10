@@ -9,11 +9,11 @@
  */
 
 import clsx from 'clsx';
-import { Lock, LockOpen, WifiOff } from 'lucide-react';
+import { Lock, LockOpen, TriangleAlert, WifiOff } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Component, lazy, Suspense, useMemo } from 'react';
 
-import { lockerStatus, LOCKER_STATUS } from '../lib/statuses.js';
+import { isUnderConstruction, lockerStatus, LOCKER_STATUS } from '../lib/statuses.js';
 import { useTheme } from '../lib/theme.js';
 import { Skeleton } from './ui/Feedback.jsx';
 
@@ -127,11 +127,14 @@ export function LockerGrid({ lockers = [], highlight, onSelect, className }) {
 			{lockers.map((locker, index) => {
 				const status = lockerStatus(locker.status, locker.online);
 				const isHighlight = locker.label === highlight;
-				const Icon = !locker.online
-					? WifiOff
-					: locker.status === 'available'
-						? LockOpen
-						: Lock;
+				const closedOff = isUnderConstruction(locker);
+				const Icon = closedOff
+					? TriangleAlert
+					: !locker.online
+						? WifiOff
+						: locker.status === 'available'
+							? LockOpen
+							: Lock;
 
 				return (
 					<motion.button
@@ -146,11 +149,15 @@ export function LockerGrid({ lockers = [], highlight, onSelect, className }) {
 							stiffness: 260,
 							damping: 22,
 						}}
-						whileHover={{ y: -3 }}
+						whileHover={closedOff ? undefined : { y: -3 }}
 						style={{ transformPerspective: 600 }}
 						className={clsx(
-							'relative flex aspect-[5/4] flex-col justify-between rounded-2xl border bg-surface p-3 text-left shadow-card',
-							isHighlight ? 'border-brand glow' : 'border-line',
+							'relative flex aspect-[5/4] flex-col justify-between rounded-2xl border p-3 text-left shadow-card',
+							closedOff
+								? 'border-bad/50 bg-bad/10'
+								: isHighlight
+									? 'border-brand bg-surface glow'
+									: 'border-line bg-surface',
 						)}
 					>
 						<span
@@ -161,10 +168,27 @@ export function LockerGrid({ lockers = [], highlight, onSelect, className }) {
 							}}
 						/>
 						<span className="mt-2 flex items-center justify-between">
-							<span className="text-lg font-extrabold text-ink">{locker.label}</span>
-							<Icon className="size-4 text-subtle" aria-hidden />
+							<span
+								className={clsx(
+									'text-lg font-extrabold',
+									closedOff ? 'text-muted' : 'text-ink',
+								)}
+							>
+								{locker.label}
+							</span>
+							<Icon
+								className={clsx('size-4', closedOff ? 'text-bad' : 'text-subtle')}
+								aria-hidden
+							/>
 						</span>
-						<span className="text-xs font-medium text-muted">{status.label}</span>
+						<span
+							className={clsx(
+								'text-xs',
+								closedOff ? 'font-bold text-bad' : 'font-medium text-muted',
+							)}
+						>
+							{status.label}
+						</span>
 					</motion.button>
 				);
 			})}
@@ -181,6 +205,7 @@ export function LockerLegend({
 		'needs_emptying',
 		'open_unresolved',
 		'maintenance',
+		'under_construction',
 	],
 }) {
 	return (

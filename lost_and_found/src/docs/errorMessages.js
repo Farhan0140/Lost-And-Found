@@ -82,6 +82,7 @@ export const ERROR_MESSAGES = {
 	CANNOT_REJECT: 'This match cannot be rejected in its current state.',
 	NOT_NEEDED: 'This finder still has deposit codes left.',
 	LOCKER_NOT_FOUND: 'Locker not found.',
+	LOCKER_UNDER_CONSTRUCTION: 'The locker is under construction and cannot be opened.',
 	LOCKER_IN_USE: 'Only an available locker can go into maintenance.',
 	NOT_IN_MAINTENANCE: 'The locker is not in maintenance.',
 	NOT_NEEDS_EMPTYING: 'The locker is not in "needs_emptying".',

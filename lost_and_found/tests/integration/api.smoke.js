@@ -216,7 +216,20 @@ describe('backend smoke test', () => {
 		assert.ok(categories.data.categories.length >= 20, 'expected the 20 seeded categories');
 
 		assert.equal(lockers.status, 200);
-		assert.ok(lockers.data.lockers.length >= 4, 'expected the 4 lockers of KIOSK-01');
+
+		const working = lockers.data.lockers.filter(
+			(locker) => locker.status !== 'under_construction',
+		);
+
+		// All four boxes are drawn on the website, but only lockers 1 and 2 work.
+		assert.deepEqual(
+			lockers.data.lockers.map((locker) => locker.label),
+			['L1', 'L2', 'L3', 'L4'],
+		);
+		assert.deepEqual(
+			working.map((locker) => locker.label),
+			['L1', 'L2'],
+		);
 	});
 
 	test('auth: admin token works, a wrong password is refused', async () => {
@@ -292,6 +305,33 @@ describe('backend smoke test', () => {
 		assert.equal(admin.status, 403, 'a student must not reach admin routes');
 	});
 
+	test('lockers under construction cannot be opened or put back in service', async () => {
+		const list = await call('GET', '/admin/lockers', { token: adminToken });
+
+		assert.equal(list.status, 200);
+
+		const closed = list.data.lockers.filter((locker) => locker.status === 'under_construction');
+
+		assert.equal(closed.length, 2);
+
+		for (const locker of closed) {
+			const opened = await call('POST', `/admin/lockers/${locker.id}/force-open`, {
+				token: adminToken,
+				body: { reason: 'integration test' },
+			});
+
+			assert.equal(opened.status, 409, JSON.stringify(opened.data));
+			assert.equal(opened.data.error.code, 'LOCKER_UNDER_CONSTRUCTION');
+
+			const enabled = await call('POST', `/admin/lockers/${locker.id}/maintenance`, {
+				token: adminToken,
+				body: { on: false, reason: 'integration test' },
+			});
+
+			assert.equal(enabled.status, 409, JSON.stringify(enabled.data));
+		}
+	});
+
 	test('device: hello works with the secret and is refused without it', async () => {
 		const hello = await call('POST', '/device/hello', {
 			headers: deviceHeaders(),
@@ -300,7 +340,11 @@ describe('backend smoke test', () => {
 
 		assert.equal(hello.status, 200, JSON.stringify(hello.data));
 		assert.equal(hello.data.authorized, true);
-		assert.ok(hello.data.lockers.length >= 4);
+		assert.deepEqual(
+			hello.data.lockers.map((locker) => locker.label),
+			['L1', 'L2'],
+			'the kiosk only drives the two working lockers',
+		);
 		assert.equal(typeof hello.data.settleMs, 'number');
 
 		const wrong = await call('POST', '/device/hello', {

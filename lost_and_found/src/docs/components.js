@@ -67,6 +67,7 @@ export const LOCKER_STATUSES = [
 	'needs_emptying',
 	'open_unresolved',
 	'maintenance',
+	'under_construction',
 ];
 
 // ─────────────────────────────────────────────────────────────

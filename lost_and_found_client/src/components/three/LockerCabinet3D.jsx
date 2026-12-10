@@ -7,6 +7,7 @@
  * - One door per locker, hinged on the left; it swings open smoothly.
  * - A status LED strip on each door uses the locker status colour.
  * - The highlighted locker pulses and its door opens (e.g. "your item is in L1").
+ * - A locker under construction keeps its door shut and carries a red warning sign.
  * - `demo` opens random doors now and then (landing page).
  * - Drag to rotate (snaps back). Everything is built from primitives and canvas
  *   textures — no model or font files are downloaded.
@@ -25,7 +26,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
-import { lockerStatus } from '../../lib/statuses.js';
+import { isUnderConstruction, lockerStatus } from '../../lib/statuses.js';
 
 // ─────────────────────────────────────────────────────────────
 //  Sizes (metres-ish; the camera is set up for these)
@@ -108,6 +109,72 @@ function useTextTexture(
 }
 
 // ─────────────────────────────────────────────────────────────
+//  Red "under construction" sign (drawn on a canvas, stuck on the door)
+// ─────────────────────────────────────────────────────────────
+
+const SIGN_W = 0.66;
+const SIGN_H = 0.23;
+
+function drawConstructionSign() {
+	const canvas = document.createElement('canvas');
+	const width = (canvas.width = 660);
+	const height = (canvas.height = 230);
+
+	const context = canvas.getContext('2d');
+
+	// red plate with a white frame
+	context.fillStyle = '#dc2626';
+	context.fillRect(0, 0, width, height);
+	context.strokeStyle = '#ffffff';
+	context.lineWidth = 10;
+	context.strokeRect(13, 13, width - 26, height - 26);
+
+	// warning triangle
+	context.fillStyle = '#ffffff';
+	context.strokeStyle = '#ffffff';
+	context.lineJoin = 'round';
+	context.lineWidth = 14;
+	context.beginPath();
+	context.moveTo(112, 62);
+	context.lineTo(174, 166);
+	context.lineTo(50, 166);
+	context.closePath();
+	context.fill();
+	context.stroke();
+
+	context.fillStyle = '#dc2626';
+	context.fillRect(105, 88, 14, 44);
+	context.beginPath();
+	context.arc(112, 150, 9, 0, Math.PI * 2);
+	context.fill();
+
+	// text
+	context.fillStyle = '#ffffff';
+	context.textAlign = 'center';
+	context.textBaseline = 'middle';
+	context.font = '800 54px "Plus Jakarta Sans", system-ui, sans-serif';
+	context.fillText('UNDER', 416, 84, 420);
+	context.fillText('CONSTRUCTION', 416, 150, 420);
+
+	const texture = new THREE.CanvasTexture(canvas);
+	texture.colorSpace = THREE.SRGBColorSpace;
+	texture.anisotropy = 4;
+
+	return texture;
+}
+
+function ConstructionSign() {
+	const texture = useMemo(drawConstructionSign, []);
+
+	return (
+		<mesh position={[-0.05, -0.21, 0.027]}>
+			<planeGeometry args={[SIGN_W, SIGN_H]} />
+			<meshBasicMaterial map={texture} toneMapped={false} />
+		</mesh>
+	);
+}
+
+// ─────────────────────────────────────────────────────────────
 //  One locker (compartment + hinged door)
 // ─────────────────────────────────────────────────────────────
 
@@ -121,10 +188,13 @@ function Locker({ locker, position, colors, open, highlight, interactive, onSele
 	const status = lockerStatus(locker.status, locker.online);
 	const labelTexture = useTextTexture([locker.label], { color: colors.label, size: 72 });
 
+	const closedOff = isUnderConstruction(locker);
+
 	const hasItem = ['occupied', 'needs_emptying'].includes(locker.status);
 
-	// open = 100°, hover peeks 18°
-	const target = open ? -1.75 : hovered && interactive ? -0.32 : 0;
+	// open = 100°, hover peeks 18° (a locker under construction never moves)
+	const peeks = hovered && interactive && !closedOff;
+	const target = open ? -1.75 : peeks ? -0.32 : 0;
 
 	useFrame((state, delta) => {
 		if (hinge.current) {
@@ -218,10 +288,17 @@ function Locker({ locker, position, colors, open, highlight, interactive, onSele
 					</RoundedBox>
 
 					{/* label */}
-					<mesh position={[-0.05, 0.02, 0.026]}>
+					<mesh position={[-0.05, closedOff ? 0.06 : 0.02, 0.026]}>
 						<planeGeometry args={[0.42, 0.21]} />
-						<meshBasicMaterial map={labelTexture} transparent toneMapped={false} />
+						<meshBasicMaterial
+							map={labelTexture}
+							transparent
+							opacity={closedOff ? 0.55 : 1}
+							toneMapped={false}
+						/>
 					</mesh>
+
+					{closedOff && <ConstructionSign />}
 
 					{/* status LED strip */}
 					<mesh position={[-0.05, height / 2 - 0.1, 0.026]}>
@@ -350,7 +427,10 @@ function Cabinet({ lockers, dark, highlight, demo, interactive, onSelect, kioskM
 					return null;
 				}
 
-				return lockers[Math.floor(Math.random() * lockers.length)].label;
+				// only doors that really open
+				const usable = lockers.filter((locker) => !isUnderConstruction(locker));
+
+				return usable[Math.floor(Math.random() * usable.length)]?.label ?? null;
 			});
 		}, 2200);
 
@@ -421,9 +501,10 @@ function Cabinet({ lockers, dark, highlight, demo, interactive, onSelect, kioskM
 							0,
 						]}
 						open={
-							locker.label === highlight ||
-							locker.label === demoOpen ||
-							locker.status === 'open_unresolved'
+							!isUnderConstruction(locker) &&
+							(locker.label === highlight ||
+								locker.label === demoOpen ||
+								locker.status === 'open_unresolved')
 						}
 						highlight={locker.label === highlight}
 						interactive={interactive}

@@ -1,7 +1,8 @@
 # SmartFind kiosk firmware (ESP32)
 
-Firmware for the SmartFind locker kiosk: a 3×4 keypad, a 20×4 LCD and four lockers.
-Each locker has a door switch, an IR "item inside" sensor and an SG90 servo that slides a bolt.
+Firmware for the SmartFind locker kiosk: a 3×4 keypad, a 20×4 LCD and two lockers (L1 and L2).
+The website also draws L3 and L4, as "under construction": they have no hardware and the firmware ignores them.
+Each locker has a door switch, an "item inside" switch and an SG90 servo that slides a bolt.
 The kiosk talks to the backend's `/api/v1/device/*` routes (see `lost_and_found/src/modules/devices`).
 
 ```
@@ -19,11 +20,11 @@ PlatformIO, Arduino core 2.0.17 (`espressif32@6.12.0`). All library versions are
 | Part | Notes |
 | --- | --- |
 | ESP32 DevKit V1 (30-pin) | |
-| LCD 20×4 + I²C backpack | address found automatically (0x27 or 0x3F) |
-| PCA9685 16-channel servo driver | address 0x40, channels 0–3 = lockers 1–4 |
-| 4 × SG90 servo | slide the bolt |
-| 4 × door switch (reed or micro switch) | closed door → pin connected to GND |
-| 4 × IR obstacle sensor (FC-51 type) | output LOW when an item is in front |
+| LCD 20×4 + I²C backpack | address found automatically (usually 0x27 or 0x3F) |
+| PCA9685 16-channel servo driver | address 0x40, channels 0–1 = lockers 1–2 |
+| 2 × SG90 servo | slide the bolt |
+| 2 × door switch (reed or micro switch) | closed door → pin connected to GND |
+| 2 × item switch (push button or lever micro switch) | on the locker floor; an item pressing it → pin connected to GND |
 | 3×4 membrane keypad | |
 | active buzzer | |
 | push button | setup button |
@@ -38,23 +39,32 @@ All of it lives in [`include/config.h`](include/config.h). Change it there if yo
 | I²C SDA / SCL (LCD + PCA9685) | 21 / 22 |
 | Keypad rows 1–4 | 32, 33, 25, 26 |
 | Keypad columns 1–3 | 27, 14, 13 |
-| Door switches L1–L4 | 4, 16, 17, 18 = **D4, RX2, TX2, D18** (to GND, internal pull-up) |
-| IR sensors L1–L4 | 5, 35, 36, 39 = **D5, D35, VP, VN** |
+| Door switches L1, L2 | 4, 16 = **D4, RX2** (to GND, internal pull-up) |
+| Item switches L1, L2 | 5, 15 = **D5, D15** (to GND, internal pull-up) |
 | Buzzer | 19 |
 | Setup button | 23 (to GND, internal pull-up) |
 | Status LED | 2 (onboard) |
-| Servos L1–L4 | PCA9685 channels 0–3 |
+| Servos L1, L2 | PCA9685 channels 0, 1 |
 
 **Ground:** connect the servo supply's GND, the PCA9685 GND and the ESP32 GND together.
 The PCA9685's `V+` terminal gets the separate 5 V; its `VCC` pin gets 3.3 V from the ESP32.
 
 **Board labels:** on a 30-pin DevKit, GPIO 16 is printed **RX2**, 17 **TX2**, 36 **VP** and 39 **VN**. The rest are printed `D<number>`.
-Still free: **D15**. Don't use **RX0 / TX0**: they are the USB serial port, and anything on them breaks uploading and the serial log.
+Still free: **TX2, D18, VP, VN, D35** (VP, VN and D35 are input-only, without a pull-up). Don't use **RX0 / TX0**: they are the USB serial port, and anything on them breaks uploading and the serial log.
 
-**IR sensors** on VP, VN and D35: these pins have no pull-ups. That is fine for FC-51 modules, which drive their output.
-If you use bare IR LEDs or open-collector sensors, add a 10 kΩ pull-up to 3.3 V.
+**Item switches:** one leg to the pin, the other to GND. Not pressed = HIGH = empty; pressed = LOW = item inside.
 
-**IR modules at 5 V:** their output then swings to 5 V. Power them from 3.3 V (most work fine), or add a voltage divider.
+```
+ L1                 L2
+
+ D5 ────┐           D15 ───┐
+        │ switch           │ switch
+ GND ───┘           GND ───┘
+
+ (the pull-ups are inside the ESP32: no resistors needed)
+```
+
+The item has to be heavy enough to press the switch. Use a soft lever micro switch, ideally under a loose floor plate that covers the whole locker, so a light item (a key, a card) works wherever it is put.
 
 ---
 
@@ -67,7 +77,7 @@ The kiosk opens its setup portal by itself when nothing is configured yet. It al
 
 Then:
 
-1. In the admin panel go to **Lockers → Devices**, create the device (e.g. `KIOSK-01`) with 4 lockers, and copy the **secret** (`sfd_…`). It is shown only once; "Rotate secret" makes a new one.
+1. In the admin panel go to **Lockers → Devices**, create the device (e.g. `KIOSK-01`) with 2 lockers, and copy the **secret** (`sfd_…`). It is shown only once; "Rotate secret" makes a new one.
 2. The LCD shows:
    ```
    ** SETUP MODE **
@@ -86,7 +96,7 @@ Then:
    Password and secret fields are never shown again. Leave them empty to keep the saved ones.
 5. **Save & check connection.** The kiosk joins the Wi-Fi, sets its clock, and calls `POST /device/hello`. The page then shows the device name and its lockers, or what went wrong.
    - While it joins your router, the setup Wi-Fi may drop for a moment (the ESP32 has one radio and moves to the router's channel). Reconnect to `SmartFind-Setup` and reload the page: the last result is still shown. The LCD's first line also says `Check OK: restart` or `Check FAILED`.
-6. **Servo test:** the Lockers table has Open / Lock buttons for each bolt and shows the door and IR sensors live. Use them to check the angles (see *Calibration*).
+6. **Servo test:** the Lockers table has Open / Lock buttons for each bolt and shows the door and item switches live. Use them to check the angles (see *Calibration*).
 7. **Restart kiosk.** It starts normally.
 
 ### "Allow insecure connection"
@@ -138,10 +148,10 @@ The two halves only talk through FreeRTOS queues ([`src/Shared.h`](src/Shared.h)
  LOCKED ──unlock──▶ UNLOCKED ──door opens──▶ OPEN ──door closes──▶ CLOSING ──0.8 s──▶ bolt locks
    ▲                   │ 20 s, door never opened                                        │
    │                   └───────────────────────────────▶ bolt locks ───────────────────┤
-   └──── door_closed_settled { itemPresent } ◀── SETTLING (closed 1 s, IR unchanged) ◀──┘
+   └──── door_closed_settled { itemPresent } ◀── SETTLING (closed 1 s, item unchanged) ◀┘
 ```
 
-The firmware does **not** decide whether a deposit worked. It reports what the IR sensor sees once the door has been closed for 1 s and the reading has not changed in that time.
+The firmware does **not** decide whether a deposit worked. It reports whether the item switch is pressed once the door has been closed for 1 s and the switch has not changed in that time.
 The 1 s counts from the moment the door closed, so it overlaps the 0.8 s before the bolt moves: the website shows "Item stored" about 1–1.5 s after the door shuts.
 The server decides: item present after a deposit → stored. Empty after a collection → collected. Anything else → the session fails and staff are told.
 
@@ -165,7 +175,7 @@ Up to 48 events wait in RAM while the server is unreachable. If more pile up, th
 | `src/SetupPortal.*` | access point, web page, servo test |
 | `src/Settings.*` | saved settings (flash / NVS) |
 | `src/Shared.*` | queues and shared status between the two cores |
-| `src/Display.*`, `src/Buzzer.*` | LCD (only changed lines are redrawn), non-blocking beeps |
+| `src/Display.*`, `src/Buzzer.*` | LCD driver (redraws changed lines, repairs a garbled screen every 5 s), non-blocking beeps |
 
 ---
 
@@ -177,8 +187,8 @@ All in `include/config.h`, then `pio run -t upload`:
 - **Servo range:** `SERVO_MIN_US` / `SERVO_MAX_US` (500–2400 µs). Some SG90 clones want 1000–2000.
 - **Servo buzzing / warm:** `SERVO_RELEASE_AFTER_MOVE = true` switches the signal off 600 ms after each move. The bolt stays put by friction. Set it to `false` if your bolt slides back by itself.
 - **Door switch wired the other way** (open door = GND): `DOOR_CLOSED_LEVEL = HIGH`.
-- **IR sensor reads backwards:** `IR_ITEM_PRESENT_LEVEL = HIGH`. Turn the module's potentiometer so it sees a small item at the back of the locker, but not the empty wall.
-- **More or fewer lockers:** `LOCKER_COUNT` plus the pin arrays. The slots must match the lockers created for the device on the server.
+- **Item switch reads backwards** (normally-closed switch): `ITEM_PRESENT_LEVEL = HIGH`.
+- **More or fewer lockers:** `LOCKER_COUNT` plus the pin arrays. The slots must match the working lockers of the device on the server (L3 and L4 of KIOSK-01 are `under_construction` there; migration `002` shows how to put one in service). An item switch on GPIO 34–39 needs an external 10 kΩ pull-up to 3.3 V.
 
 The open-door warning (45 s), the unresolved limit (60 s), the settle time (1 s) and the poll / heartbeat intervals come from the server's `/device/hello` answer. The values in `config.h` are only used before that.
 
@@ -208,7 +218,9 @@ The network must allow NTP (UDP 123) to `pool.ntp.org`, `time.google.com` or `ti
 
 | Log | Meaning |
 | --- | --- |
-| `LCD  no LCD found at 0x27 or 0x3F` | SDA/SCL swapped, no 5 V on the backpack, or another address (run an I²C scanner) |
+| `LCD  no LCD found` | SDA/SCL swapped, or no 5 V on the backpack |
+| `LCD  the LCD at 0x27 stopped answering` | loose SDA/SCL/GND/5 V wire, or the servos pull the supply down; the kiosk reconnects by itself |
+| LCD is lit but empty, or shows solid blocks | contrast: turn the blue potentiometer on the backpack |
 | `LOCKER  PCA9685 NOT found` | servo driver wiring; also reported to the server as an `error` event |
 | `NET  hello failed: not authorized (INVALID_DEVICE_CREDENTIALS…)` | wrong secret: rotate it in the admin panel, re-enter it in the portal |
 | `NET  hello failed: not authorized (DEVICE_NOT_REGISTERED…)` | device ID not created on this server |

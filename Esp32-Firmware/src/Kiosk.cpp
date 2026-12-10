@@ -361,10 +361,11 @@ void Kiosk::draw() {
 		}
 
 		case Screen::Checking: {
-			static const char SPINNER[] = "|/-\\";
+			// "Checking code", then 0–3 dots
+			static const char *const DOTS[] = {"", ".", "..", "..."};
 			char line[21];
 
-			snprintf(line, sizeof(line), "Checking code... %c", SPINNER[(millis() / 200) % 4]);
+			snprintf(line, sizeof(line), "Checking code%s", DOTS[(millis() / 400) % 4]);
 
 			display.show("", line, "Please wait", status);
 			break;

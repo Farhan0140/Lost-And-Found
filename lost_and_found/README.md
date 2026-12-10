@@ -167,7 +167,7 @@ Device events: `boot`, `unlocked`, `locked`, `door_opened`, `door_closed`, `item
 
 ## 7. Decisions made in REVIEW_ANSWERS.md (all defaults)
 
-- **4 lockers** (2×2) on one ESP32; the schema supports any number.
+- **2 working lockers** (L1, L2) on one ESP32. The website still draws the 2×2 cabinet: L3 and L4 have the status `under_construction` (migration `002`), so they are never assigned, opened or counted.
 - **OTP rules (D3):** finder 30 min / 5 codes (then *abandoned*, admin can grant 5 more); owner 5 min / 5 codes (then admin review); 72 h hold; codes re-viewable by the same user (AES-GCM copy) and verified by HMAC.
 - **Drafts:** a report is a server row from the first step; 7-day expiry (warning at day 6); 10 per day, 3 unfinished max; photos stay in the browser; manual-path drafts auto-complete when AI returns.
 - **AI failover:** key rotation + optional model fallback (no second provider); photos sent inline (the Files API breaks key rotation).

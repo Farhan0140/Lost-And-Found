@@ -91,8 +91,14 @@ deviceRouter.post('/hello', validateBody(helloSchema), async (req, res) => {
 		);
 	}
 
+	// Only the lockers that really exist: the ones under construction have no hardware.
 	const { rows } = await query(
-		'select slot, label, status from lockers where device_id = $1 order by slot',
+		`
+		select slot, label, status
+		from lockers
+		where device_id = $1 and status <> 'under_construction'
+		order by slot
+		`,
 		[req.device.id],
 	);
 

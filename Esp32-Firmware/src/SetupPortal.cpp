@@ -410,6 +410,7 @@ namespace setupPortal {
 		while (WiFi.status() != WL_CONNECTED && millis() - startedAt < 20000) {
 			dns.processNextRequest();
 			lockers.update();
+			display.update();
 			delay(100);
 		}
 
@@ -599,7 +600,7 @@ namespace setupPortal {
 		const String position = server.arg("position");
 
 		if (slot < 1 || slot > LOCKER_COUNT || (position != "open" && position != "lock")) {
-			server.send(400, "text/plain", "slot 1-4 and position open|lock");
+			server.send(400, "text/plain", String("slot 1-") + LOCKER_COUNT + " and position open|lock");
 
 			return;
 		}
@@ -671,6 +672,7 @@ namespace setupPortal {
 
 			lockers.update();
 			buzzer.update();
+			display.update();
 
 			// Blink the status LED fast while in setup mode.
 			digitalWrite(STATUS_LED_PIN, (millis() / 150) % 2);

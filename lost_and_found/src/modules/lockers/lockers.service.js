@@ -6,6 +6,8 @@
  *   occupied → needs_emptying (unclaimed 10 days) → available (admin confirms emptied)
  *   reserved/occupied → open_unresolved (door open > 60 s) → occupied / available (staff clears)
  *   available ↔ maintenance (admin)
+ *   under_construction: not built yet (slots 3 and 4, see migration 002). Shown on the website,
+ *                       but never assigned, opened or counted.
  */
 
 import { pool } from '../../db/pool.js';
@@ -129,7 +131,7 @@ export async function listDevicesWithLockers() {
 	const { rows } = await pool.query(
 		`
 		select d.id, d.name, d.is_active, d.firmware_version, d.last_seen_at, d.created_at,
-		       count(l.id) as locker_count
+		       count(l.id) filter (where l.status <> 'under_construction') as locker_count
 		from devices d
 		left join lockers l on l.device_id = d.id
 		group by d.id

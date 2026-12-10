@@ -62,7 +62,7 @@ Lost items on a campus usually end up in a drawer at some office, and finding th
 |---|---|---|
 | **API** | [`lost_and_found`](lost_and_found) | Node.js + Express 5 service: accounts, reports, AI jobs, matching, OTPs, lockers, admin, kiosk API, live updates. PostgreSQL + pgvector. |
 | **Web app** | [`lost_and_found_client`](lost_and_found_client) | React 19 + Vite site for students (report wizard, matches, codes, notifications) and admins (review queue, lockers, devices, university DB, audit log), with a live 3D locker view. |
-| **Kiosk firmware** | [`Esp32-Firmware`](Esp32-Firmware) | PlatformIO firmware for the locker kiosk: 3×4 keypad, 20×4 LCD, 4 servo-bolted lockers with door switches and IR sensors, Wi-Fi setup portal. |
+| **Kiosk firmware** | [`Esp32-Firmware`](Esp32-Firmware) | PlatformIO firmware for the locker kiosk: 3×4 keypad, 20×4 LCD, 2 servo-bolted lockers with door switches and IR sensors, Wi-Fi setup portal. |
 
 ## 🔄 How it works
 
@@ -347,7 +347,7 @@ erDiagram
         text device_id FK
         int slot
         text label "L1 … L4"
-        text status "available | reserved | occupied | needs_emptying | open_unresolved | …"
+        text status "available | reserved | occupied | needs_emptying | open_unresolved | under_construction | …"
         bool door_closed
         bool item_present
     }

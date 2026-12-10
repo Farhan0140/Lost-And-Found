@@ -148,6 +148,7 @@ void setup() {
 void loop() {
 	lockers.update();
 	kiosk.update();
+	display.update();
 	buzzer.update();
 
 	checkSetupButton();

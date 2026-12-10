@@ -53,6 +53,13 @@ lockersAdminRouter.post('/lockers/:id/force-open', validateBody(reasonBody), asy
 	const command = await withTransaction(async (client) => {
 		const locker = await lockLocker(client, id);
 
+		if (locker.status === 'under_construction') {
+			throw conflict(
+				'LOCKER_UNDER_CONSTRUCTION',
+				`Locker ${locker.label} is under construction and cannot be opened.`,
+			);
+		}
+
 		const { rows } = await client.query(
 			`
 			insert into device_commands (device_id, locker_id, slot, type, reason, issued_by)
@@ -266,7 +273,7 @@ export const createDeviceSchema = z.object({
 		.trim()
 		.regex(/^[A-Z0-9-]{3,24}$/, 'use 3–24 capital letters, digits or dashes, e.g. KIOSK-02'),
 	name: z.string().trim().min(2).max(60),
-	lockerCount: z.number().int().min(1).max(16).default(4),
+	lockerCount: z.number().int().min(1).max(16).default(2),
 	labelPrefix: z
 		.string()
 		.trim()

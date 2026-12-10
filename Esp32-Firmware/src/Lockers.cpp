@@ -56,6 +56,11 @@ bool Lockers::Input::update(uint32_t now) {
 //  Setup
 // ─────────────────────────────────────────────────────────────
 
+/** GPIO 34–39 are input-only and have no pull-up resistor inside the ESP32. */
+static bool hasInternalPullup(uint8_t pin) {
+	return pin < 34;
+}
+
 void Lockers::begin() {
 	Wire.beginTransmission(PCA9685_ADDRESS);
 	driverFound = Wire.endTransmission() == 0;
@@ -78,18 +83,25 @@ void Lockers::begin() {
 		locker.slot = index + 1;
 		locker.servoChannel = SERVO_CHANNELS[index];
 
-		// Door switch to GND → internal pull-up.
-		// IR: plain input, the module drives the pin (GPIO 34–39 have no pull-ups anyway).
+		// Both are switches to GND, held HIGH by a pull-up until they are pressed.
 		pinMode(DOOR_PINS[index], INPUT_PULLUP);
-		pinMode(IR_PINS[index], INPUT);
+
+		if (hasInternalPullup(ITEM_PINS[index])) {
+			pinMode(ITEM_PINS[index], INPUT_PULLUP);
+		} else {
+			pinMode(ITEM_PINS[index], INPUT);
+
+			LOG("LOCKER", "slot %u: item switch on GPIO %u needs a 10k resistor to 3.3 V (no internal pull-up)",
+				locker.slot, ITEM_PINS[index]);
+		}
 
 		locker.door.pin = DOOR_PINS[index];
 		locker.door.activeLevel = DOOR_CLOSED_LEVEL;
 		locker.door.debounceMs = DOOR_DEBOUNCE_MS;
 
-		locker.ir.pin = IR_PINS[index];
-		locker.ir.activeLevel = IR_ITEM_PRESENT_LEVEL;
-		locker.ir.debounceMs = IR_DEBOUNCE_MS;
+		locker.item.pin = ITEM_PINS[index];
+		locker.item.activeLevel = ITEM_PRESENT_LEVEL;
+		locker.item.debounceMs = ITEM_DEBOUNCE_MS;
 	}
 
 	// Let the pull-ups settle, then take the starting readings without debouncing.
@@ -97,9 +109,9 @@ void Lockers::begin() {
 
 	for (Locker &locker : lockers) {
 		locker.door.stable = locker.door.lastRaw = locker.door.readRaw();
-		locker.ir.stable = locker.ir.lastRaw = locker.ir.readRaw();
-		locker.door.rawChangedAt = locker.ir.rawChangedAt = now;
-		locker.irStableSince = now;
+		locker.item.stable = locker.item.lastRaw = locker.item.readRaw();
+		locker.door.rawChangedAt = locker.item.rawChangedAt = now;
+		locker.itemStableSince = now;
 
 		if (locker.door.stable) {
 			// Door closed → safe state is LOCKED.
@@ -117,7 +129,7 @@ void Lockers::begin() {
 
 		LOG("LOCKER", "slot %u: door %s, %s → %s", locker.slot,
 			locker.door.stable ? "closed" : "OPEN",
-			locker.ir.stable ? "item present" : "empty",
+			locker.item.stable ? "item present" : "empty",
 			lockerStateName(locker.state));
 	}
 
@@ -133,7 +145,7 @@ void Lockers::begin() {
 			index > 0 ? "," : "",
 			locker.slot,
 			locker.door.stable ? "true" : "false",
-			locker.ir.stable ? "true" : "false");
+			locker.item.stable ? "true" : "false");
 	}
 
 	snprintf(data + used, sizeof(data) - used, "]}");
@@ -176,9 +188,9 @@ void Lockers::updateLocker(Locker &locker, uint32_t now) {
 		publishSnapshot(locker);
 	}
 
-	if (locker.ir.update(now)) {
-		shared::events.push(locker.ir.stable ? "item_detected" : "item_removed", locker.slot, locker.sessionId);
-		locker.irStableSince = now;
+	if (locker.item.update(now)) {
+		shared::events.push(locker.item.stable ? "item_detected" : "item_removed", locker.slot, locker.sessionId);
+		locker.itemStableSince = now;
 		publishSnapshot(locker);
 	}
 
@@ -251,8 +263,8 @@ void Lockers::updateLocker(Locker &locker, uint32_t now) {
 				// Should not happen with the bolt locked — treat as an open door.
 				locker.openedAt = now;
 				enter(locker, LockerState::Open);
-			} else if (now - locker.closedAt >= timings.settleMs && now - locker.irStableSince >= timings.settleMs) {
-				// Door shut for settleMs and the IR has not changed meanwhile → report it.
+			} else if (now - locker.closedAt >= timings.settleMs && now - locker.itemStableSince >= timings.settleMs) {
+				// Door shut for settleMs and the item switch has not changed meanwhile → report it.
 				// Counting from the close (not from the bolt) saves ~0.8 s per deposit.
 				reportSettled(locker);
 			}
@@ -342,7 +354,7 @@ void Lockers::lockAndSettle(Locker &locker) {
 
 void Lockers::reportSettled(Locker &locker) {
 	char data[32];
-	snprintf(data, sizeof(data), "{\"itemPresent\":%s}", locker.ir.stable ? "true" : "false");
+	snprintf(data, sizeof(data), "{\"itemPresent\":%s}", locker.item.stable ? "true" : "false");
 
 	shared::events.push("door_closed_settled", locker.slot, locker.sessionId, data);
 
@@ -382,7 +394,7 @@ void Lockers::publishSnapshot(const Locker &locker) {
 	LockerSnapshot snapshot;
 
 	snapshot.doorClosed = locker.door.stable;
-	snapshot.itemPresent = locker.ir.stable;
+	snapshot.itemPresent = locker.item.stable;
 	snapshot.servoLocked = locker.servoLocked;
 
 	shared::status.setSnapshot(locker.slot, snapshot);
@@ -423,7 +435,7 @@ bool Lockers::doorClosed(uint8_t slot) const {
 bool Lockers::itemPresent(uint8_t slot) const {
 	const Locker *locker = find(slot);
 
-	return locker ? locker->ir.stable : false;
+	return locker ? locker->item.stable : false;
 }
 
 bool Lockers::servoLocked(uint8_t slot) const {

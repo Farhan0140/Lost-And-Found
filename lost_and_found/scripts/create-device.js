@@ -2,15 +2,15 @@
  * Registers a new ESP32 kiosk with its lockers and prints its secret ONCE.
  * (Admins can do the same from the dashboard: Admin → Lockers → Devices.)
  *
- *     npm run create-device -- KIOSK-02 "Library kiosk" 4 B
- *                              ^id      ^name           ^lockers ^label prefix (B1..B4)
+ *     npm run create-device -- KIOSK-02 "Library kiosk" 2 B
+ *                              ^id      ^name           ^lockers ^label prefix (B1..B2)
  */
 
 import { pool, withTransaction } from '../src/db/pool.js';
 import { randomToken, sha256Hex } from '../src/lib/crypto.js';
 import { auditSystem } from '../src/modules/audit/audit.service.js';
 
-const [id, name = 'Locker kiosk', count = '4', prefix = 'L'] = process.argv.slice(2);
+const [id, name = 'Locker kiosk', count = '2', prefix = 'L'] = process.argv.slice(2);
 
 if (!id || !/^[A-Z0-9-]{3,24}$/.test(id)) {
 	console.log(

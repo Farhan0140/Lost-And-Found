@@ -1,7 +1,7 @@
 /**
  * What the two halves of the firmware share.
  *
- *   Core 1 — hardware loop (main.cpp loop):  keypad, LCD, buzzer, door + IR sensors, servos
+ *   Core 1 — hardware loop (main.cpp loop):  keypad, LCD, buzzer, door + item switches, servos
  *   Core 0 — network task (NetworkTask.cpp): Wi-Fi, /device/... requests
  *
  * They never call each other directly. They talk through:

@@ -351,7 +351,15 @@ async function expireUnclaimedItems() {
 			}
 
 			const locker = await client.query(
-				`update lockers set status = 'needs_emptying' where id = $1 returning label`,
+				`
+				update lockers
+				set status = case
+					when status = 'under_construction' then status
+					else 'needs_emptying'
+				end
+				where id = $1
+				returning label
+				`,
 				[result.rows[0].locker_id],
 			);
 

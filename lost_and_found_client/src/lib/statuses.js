@@ -129,10 +129,24 @@ export const LOCKER_STATUS = {
 	needs_emptying: { label: 'Needs emptying', tone: 'warn', color: '#fbbf24' },
 	open_unresolved: { label: 'Door left open', tone: 'bad', color: '#f87171' },
 	maintenance: { label: 'Maintenance', tone: 'neutral', color: '#94a3b8' },
+	under_construction: { label: 'Under construction', tone: 'bad', color: '#ef4444' },
 	offline: { label: 'Kiosk offline', tone: 'neutral', color: '#64748b' },
 };
 
+/**
+ * Lockers 3 and 4 are drawn but not built yet (backend migration 002).
+ * They are never free, never opened and left out of every count.
+ */
+export function isUnderConstruction(locker) {
+	return locker.status === 'under_construction';
+}
+
 export function lockerStatus(status, online = true) {
+	// Stays true whether or not the kiosk is online, so it is checked first.
+	if (status === 'under_construction') {
+		return LOCKER_STATUS.under_construction;
+	}
+
 	if (!online) {
 		return LOCKER_STATUS.offline;
 	}

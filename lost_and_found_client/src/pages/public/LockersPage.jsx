@@ -2,18 +2,18 @@
  * Live locker view (public): 3D cabinet + per-locker cards, updated through the live stream (lib/live.js).
  */
 
-import { Boxes, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { Boxes, RefreshCw, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 
 import { LockerGrid, LockerLegend, LockerScene } from '../../components/LockerScene.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
 import { Card } from '../../components/ui/Card.jsx';
-import { EmptyState, ErrorState, Skeleton } from '../../components/ui/Feedback.jsx';
+import { Callout, EmptyState, ErrorState, Skeleton } from '../../components/ui/Feedback.jsx';
 import { AnimatedNumber, PageHeader } from '../../components/ui/Layout.jsx';
 import { usePageTitle } from '../../lib/hooks.js';
 import { usePublicLockers } from '../../lib/queries.js';
-import { lockerStatus } from '../../lib/statuses.js';
+import { isUnderConstruction, lockerStatus } from '../../lib/statuses.js';
 
 export function LockersPage() {
 	usePageTitle('Lockers');
@@ -21,8 +21,10 @@ export function LockersPage() {
 	const { data: lockers, isPending, isError, error, refetch, isFetching } = usePublicLockers();
 	const [selected, setSelected] = useState(null);
 
-	const free =
-		lockers?.filter((locker) => locker.online && locker.status === 'available').length ?? 0;
+	// Lockers under construction are drawn but never counted.
+	const working = lockers?.filter((locker) => !isUnderConstruction(locker)) ?? [];
+
+	const free = working.filter((locker) => locker.online && locker.status === 'available').length;
 	const online = lockers?.some((locker) => locker.online);
 
 	const selectedLocker = lockers?.find((locker) => locker.label === selected);
@@ -78,13 +80,15 @@ export function LockersPage() {
 							<p className="text-sm text-muted">Free right now</p>
 							<p className="mt-1 text-5xl font-extrabold text-ink">
 								<AnimatedNumber value={free} />
-								<span className="text-2xl text-subtle"> / {lockers.length}</span>
+								<span className="text-2xl text-subtle"> / {working.length}</span>
 							</p>
 							<div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-3">
 								<motion.div
 									className="h-full rounded-full bg-gradient-brand"
 									initial={{ width: 0 }}
-									animate={{ width: `${(free / lockers.length) * 100}%` }}
+									animate={{
+										width: `${working.length ? (free / working.length) * 100 : 0}%`,
+									}}
 									transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
 								/>
 							</div>
@@ -113,11 +117,18 @@ export function LockersPage() {
 											).label
 										}
 									</Badge>
-									<p className="text-sm text-muted">
-										Slot {selectedLocker.slot} on the kiosk. Contents are
-										private — only the finder and the matched owner can see
-										which item is inside.
-									</p>
+									{isUnderConstruction(selectedLocker) ? (
+										<Callout tone="bad" icon={TriangleAlert}>
+											This locker is not available yet. Please use one of the
+											working lockers.
+										</Callout>
+									) : (
+										<p className="text-sm text-muted">
+											Slot {selectedLocker.slot} on the kiosk. Contents are
+											private — only the finder and the matched owner can see
+											which item is inside.
+										</p>
+									)}
 								</div>
 							) : (
 								<LockerGrid

@@ -9,7 +9,7 @@
  *   - Wi-Fi network + password, server URL (…/api/v1), device ID + secret,
  *     "allow insecure connection" (local testing with http:// only)
  *   - "Save & check connection" → joins the Wi-Fi and calls POST /device/hello
- *   - servo test (open / lock each bolt) and a live view of the door + IR sensors
+ *   - servo test (open / lock each bolt) and a live view of the door + item switches
  *   - "Restart kiosk" to leave the portal
  *
  * Opens when: nothing is configured yet, the setup button is held while powering on,

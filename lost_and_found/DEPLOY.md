@@ -150,6 +150,7 @@ INFO  SEED       Admin account created → log in with Student ID "ADMIN001"
 
   ┌──────────────────────────────────────────────────────────────
   │  Device created: KIOSK-01 with lockers L1–L4
+  │  Working:        L1–L2 (the rest are under construction)
   │  Device secret:  sfd_xxxxxxxxxxxxxxxxxxxxxxxx
   │  Enter both in the ESP32 setup portal. The secret is shown ONCE.
   └──────────────────────────────────────────────────────────────
@@ -227,7 +228,7 @@ In the kiosk's setup portal (Wi-Fi `SmartFind-Setup`, see `Esp32-Firmware/README
 | Device secret | the `sfd_…` from step 4 |
 | Allow insecure connection | **leave unticked**. Render has a real HTTPS certificate. |
 
-"Save & check connection" should show `Server OK: this is "Main locker kiosk (2×2)" with 4 locker(s)`.
+"Save & check connection" should show `Server OK: this is "Main locker kiosk (2×2)" with 2 locker(s)`.
 
 ---
 

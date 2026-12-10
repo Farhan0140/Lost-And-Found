@@ -74,8 +74,8 @@ export const publicLockers = {
 	lockers: [
 		{ label: 'L1', slot: 1, status: 'occupied', online: true },
 		{ label: 'L2', slot: 2, status: 'available', online: true },
-		{ label: 'L3', slot: 3, status: 'reserved', online: true },
-		{ label: 'L4', slot: 4, status: 'maintenance', online: true },
+		{ label: 'L3', slot: 3, status: 'under_construction', online: true },
+		{ label: 'L4', slot: 4, status: 'under_construction', online: true },
 	],
 };
 
@@ -407,8 +407,6 @@ export const deviceHello = {
 	lockers: [
 		{ slot: 1, label: 'L1', status: 'available' },
 		{ slot: 2, label: 'L2', status: 'available' },
-		{ slot: 3, label: 'L3', status: 'available' },
-		{ slot: 4, label: 'L4', status: 'available' },
 	],
 };
 
@@ -594,7 +592,7 @@ export const adminDevices = {
 			id: 'KIOSK-01',
 			name: 'Main locker kiosk (2×2)',
 			isActive: true,
-			lockerCount: 4,
+			lockerCount: 2,
 			createdAt: '2026-11-13T11:10:54.990Z',
 			lastSeenSavedAt: '2026-11-13T11:11:04.100Z',
 			online: true,

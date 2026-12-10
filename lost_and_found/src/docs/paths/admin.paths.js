@@ -350,7 +350,7 @@ const lockerPaths = {
 					message: 'Command sent. The locker should open within a couple of seconds.',
 				},
 			},
-			errors: { 404: ['LOCKER_NOT_FOUND'] },
+			errors: { 404: ['LOCKER_NOT_FOUND'], 409: ['LOCKER_UNDER_CONSTRUCTION'] },
 		}),
 	},
 
@@ -433,7 +433,7 @@ const lockerPaths = {
 			bodyExample: {
 				id: 'KIOSK-02',
 				name: 'Library kiosk',
-				lockerCount: 4,
+				lockerCount: 2,
 				labelPrefix: 'B',
 			},
 			ok: {

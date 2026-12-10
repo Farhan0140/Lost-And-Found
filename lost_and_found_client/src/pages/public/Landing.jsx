@@ -30,13 +30,14 @@ import { AnimatedNumber, Tabs, TiltCard } from '../../components/ui/Layout.jsx';
 import { useAuth } from '../../lib/auth.jsx';
 import { usePageTitle } from '../../lib/hooks.js';
 import { usePublicLockers } from '../../lib/queries.js';
+import { isUnderConstruction } from '../../lib/statuses.js';
 
 /** Shown while the API is loading or unreachable, so the hero is never empty. */
 const DEMO_LOCKERS = [
 	{ label: 'L1', slot: 1, status: 'occupied', online: true },
 	{ label: 'L2', slot: 2, status: 'available', online: true },
-	{ label: 'L3', slot: 3, status: 'reserved', online: true },
-	{ label: 'L4', slot: 4, status: 'available', online: true },
+	{ label: 'L3', slot: 3, status: 'under_construction', online: true },
+	{ label: 'L4', slot: 4, status: 'under_construction', online: true },
 ];
 
 const FLOWS = {
@@ -124,7 +125,10 @@ export function Landing() {
 	const [flow, setFlow] = useState('found');
 
 	const shown = lockers?.length && !isError ? lockers : DEMO_LOCKERS;
-	const free = lockers?.filter((locker) => locker.online && locker.status === 'available').length;
+
+	// Lockers under construction are drawn but never counted.
+	const working = lockers?.filter((locker) => !isUnderConstruction(locker));
+	const free = working?.filter((locker) => locker.online && locker.status === 'available').length;
 
 	const startLink = (kind) =>
 		isLoggedIn
@@ -145,9 +149,9 @@ export function Landing() {
 					<div>
 						<motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
 							<Badge tone="brand" dot pulse>
-								{lockers ? (
+								{working ? (
 									<>
-										<AnimatedNumber value={free ?? 0} /> of {lockers.length}{' '}
+										<AnimatedNumber value={free ?? 0} /> of {working.length}{' '}
 										lockers free right now
 									</>
 								) : (
@@ -236,7 +240,7 @@ export function Landing() {
 						/>
 						<LockerLegend
 							className="relative -mt-2 justify-center"
-							statuses={['available', 'reserved', 'occupied']}
+							statuses={['available', 'reserved', 'occupied', 'under_construction']}
 						/>
 					</motion.div>
 				</div>

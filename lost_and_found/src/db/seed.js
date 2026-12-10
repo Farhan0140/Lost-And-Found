@@ -8,7 +8,7 @@
  *   3. One ACTIVE question set per category (only if the category has none yet)
  *   4. Dummy university students (national IDs stored as HMAC only)
  *   5. The first admin account (from ADMIN_* in .env)
- *   6. Demo device KIOSK-01 with lockers L1–L4 (2×2 grid)
+ *   6. Demo device KIOSK-01 with lockers L1–L4 (2×2 grid; only L1 and L2 work)
  */
 
 import path from 'node:path';
@@ -28,6 +28,9 @@ import { ZONES } from './seed-data/zones.js';
 
 const DEMO_DEVICE_ID = 'KIOSK-01';
 const DEMO_LOCKER_COUNT = 4;
+
+/** Slots above this are drawn on the website but not built yet (migration 002). */
+const DEMO_WORKING_LOCKERS = 2;
 
 // ─────────────────────────────────────────────────────────────
 //  Steps
@@ -194,20 +197,29 @@ async function seedDemoDevice(client) {
 	for (let slot = 1; slot <= DEMO_LOCKER_COUNT; slot++) {
 		await client.query(
 			`
-			insert into lockers (device_id, slot, label)
-			values ($1, $2, $3)
+			insert into lockers (device_id, slot, label, status)
+			values ($1, $2, $3, $4)
 			`,
-			[DEMO_DEVICE_ID, slot, `L${slot}`],
+			[
+				DEMO_DEVICE_ID,
+				slot,
+				`L${slot}`,
+				slot <= DEMO_WORKING_LOCKERS ? 'available' : 'under_construction',
+			],
 		);
 	}
 
 	await auditSystem(client, 'device.created', 'device', DEMO_DEVICE_ID, {
 		lockers: DEMO_LOCKER_COUNT,
+		working: DEMO_WORKING_LOCKERS,
 	});
 
 	console.log('');
 	console.log('  ┌──────────────────────────────────────────────────────────────');
 	console.log(`  │  Device created: ${DEMO_DEVICE_ID} with lockers L1–L${DEMO_LOCKER_COUNT}`);
+	console.log(
+		`  │  Working:        L1–L${DEMO_WORKING_LOCKERS} (the rest are under construction)`,
+	);
 	console.log(`  │  Device secret:  ${secret}`);
 	console.log('  │  Enter both in the ESP32 setup portal. The secret is shown ONCE.');
 	console.log('  └──────────────────────────────────────────────────────────────');

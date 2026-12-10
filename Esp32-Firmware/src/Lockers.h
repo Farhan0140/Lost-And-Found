@@ -1,5 +1,5 @@
 /**
- * The four lockers: door switch, IR sensor and bolt servo, each with its own state machine.
+ * The lockers (LOCKER_COUNT of them): door switch, item switch and bolt servo, each with its own state machine.
  *
  *   LOCKED ──unlock()──▶ UNLOCKED ──door opens──▶ OPEN ──door closes──▶ CLOSING
  *     ▲                     │                       ▲                       │
@@ -8,9 +8,10 @@
  *     └───── settled ── SETTLING ◀────────────── bolt slides back ◀─────────┘
  *
  *   SETTLING waits until the door has been closed for `settleMs` (1 s, counted from the
- *   moment it closed, so it overlaps the 0.8 s before the bolt moves) AND the IR reading
- *   has not changed for `settleMs`. Then it reports `door_closed_settled { itemPresent }`. The SERVER decides from that whether
- *   a deposit worked or an item was collected — the firmware only reports what it sees.
+ *   moment it closed, so it overlaps the 0.8 s before the bolt moves) AND the item switch
+ *   has not changed for `settleMs`. Then it reports `door_closed_settled { itemPresent }`.
+ *   The SERVER decides from that whether a deposit worked or an item was collected —
+ *   the firmware only reports what it sees.
  *
  *   While OPEN: after `doorWarningMs` (45 s) the kiosk beeps; after `doorUnresolvedMs`
  *   (60 s) `door_open_too_long` is reported and staff have to look at it.
@@ -30,7 +31,7 @@ enum class LockerState : uint8_t {
 	Unlocked,   // bolt open, waiting for the door to be opened
 	Open,       // door open
 	Closing,    // door closed, waiting a moment before the bolt slides back
-	Settling,   // bolt locked, waiting for a stable IR reading
+	Settling,   // bolt locked, waiting for a stable item switch
 };
 
 const char *lockerStateName(LockerState state);
@@ -88,7 +89,7 @@ private:
 		uint8_t servoChannel = 0;
 
 		Input door;                 // active = door CLOSED
-		Input ir;                   // active = item PRESENT
+		Input item;                 // active = item PRESENT (switch pressed)
 
 		LockerState state = LockerState::Locked;
 		uint32_t stateSince = 0;
@@ -104,7 +105,7 @@ private:
 		bool reportedTooLong = false;
 
 		uint32_t closedAt = 0;      // when the door closed (the settle time counts from here)
-		uint32_t irStableSince = 0;
+		uint32_t itemStableSince = 0;
 	};
 
 	Locker lockers[LOCKER_COUNT];

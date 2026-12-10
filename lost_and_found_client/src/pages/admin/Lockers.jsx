@@ -22,6 +22,7 @@ import {
 	Plus,
 	Power,
 	ShieldAlert,
+	TriangleAlert,
 	Wifi,
 	WifiOff,
 	Wrench,
@@ -47,7 +48,7 @@ import { Modal, ReasonDialog } from '../../components/ui/Modal.jsx';
 import { formatDateTime, humanize, timeAgo } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/hooks.js';
 import { useAdmin } from '../../lib/queries.js';
-import { lockerStatus } from '../../lib/statuses.js';
+import { isUnderConstruction, lockerStatus } from '../../lib/statuses.js';
 import { toSceneLockers } from './Overview.jsx';
 import { Cell, EmptyRow, useAdminAction } from './shared.jsx';
 
@@ -77,6 +78,11 @@ function Sensor({ label, on, onText, offText, icon: Icon }) {
 
 /** Actions available for a locker in its current state. */
 function actionsFor(locker) {
+	// No hardware behind it: nothing to open or switch on.
+	if (isUnderConstruction(locker)) {
+		return [];
+	}
+
 	const list = [
 		{
 			key: 'force-open',
@@ -173,6 +179,13 @@ function LockerDetail({ locker, onAction }) {
 					{status.label}
 				</Badge>
 			</div>
+
+			{isUnderConstruction(locker) && (
+				<Callout tone="bad" icon={TriangleAlert} title="Under construction">
+					This locker has no hardware yet. It is never given to finders and cannot be
+					opened.
+				</Callout>
+			)}
 
 			<div className="grid grid-cols-2 gap-2">
 				<Sensor
@@ -418,13 +431,13 @@ function SecretModal({ secret, onClose }) {
 }
 
 function CreateDeviceModal({ open, onClose, onCreated }) {
-	const [form, setForm] = useState({ id: '', name: '', lockerCount: 4, labelPrefix: 'L' });
+	const [form, setForm] = useState({ id: '', name: '', lockerCount: 2, labelPrefix: 'L' });
 
 	const create = useAdminAction({
 		success: 'Kiosk added',
 		onDone: (result) => {
 			onCreated(result);
-			setForm({ id: '', name: '', lockerCount: 4, labelPrefix: 'L' });
+			setForm({ id: '', name: '', lockerCount: 2, labelPrefix: 'L' });
 		},
 	});
 
