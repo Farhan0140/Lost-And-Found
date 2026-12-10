@@ -402,6 +402,12 @@ namespace network {
 			strlcpy(next.type, command["type"] | "", sizeof(next.type));
 			next.slot = command["slot"] | 0;
 
+			JsonObject params = command["params"];
+
+			next.on = params["on"] | false;
+			next.lockedAngle = params["lockedAngle"] | -1;
+			next.unlockedAngle = params["unlockedAngle"] | -1;
+
 			if (xQueueSend(shared::commands, &next, 0) != pdTRUE) {
 				// Kiosk busy — the server sends it again with the next poll.
 				break;
@@ -433,6 +439,8 @@ namespace network {
 			item["doorClosed"] = snapshot.doorClosed;
 			item["itemPresent"] = snapshot.itemPresent;
 			item["servoLocked"] = snapshot.servoLocked;
+			item["lockedAngle"] = snapshot.lockedAngle;
+			item["unlockedAngle"] = snapshot.unlockedAngle;
 		}
 
 		JsonDocument answer;

@@ -360,6 +360,89 @@ describe('backend smoke test', () => {
 		assert.ok(Array.isArray(poll.data.commands));
 	});
 
+	test('servo test and servo angles travel to the kiosk and back', async () => {
+		const findL1 = async () => {
+			const list = await call('GET', '/admin/lockers', { token: adminToken });
+
+			return list.data.lockers.find((locker) => locker.label === 'L1');
+		};
+
+		const send = (path, body) =>
+			call('POST', `/admin/lockers/${id}/${path}`, {
+				token: adminToken,
+				body: { reason: 'integration test', ...body },
+			});
+
+		const ack = (commandId, body) =>
+			call('POST', `/device/commands/${commandId}/ack`, { headers: deviceHeaders(), body });
+
+		const { id } = await findL1();
+
+		// ── angles ──
+		const tooClose = await send('servo-angles', { lockedAngle: 50, unlockedAngle: 55 });
+		const tooBig = await send('servo-angles', { lockedAngle: 10, unlockedAngle: 181 });
+
+		assert.equal(tooClose.status, 400, JSON.stringify(tooClose.data));
+		assert.equal(tooBig.status, 400, JSON.stringify(tooBig.data));
+
+		const angles = await send('servo-angles', { lockedAngle: 15, unlockedAngle: 120 });
+
+		assert.equal(angles.status, 202, JSON.stringify(angles.data));
+
+		const poll = await call('GET', '/device/poll', { headers: deviceHeaders() });
+
+		assert.deepEqual(
+			poll.data.commands.find((command) => command.id === angles.data.commandId),
+			{
+				id: angles.data.commandId,
+				type: 'servo_angles',
+				slot: 1,
+				params: { lockedAngle: 15, unlockedAngle: 120 },
+			},
+		);
+
+		await ack(angles.data.commandId, { ok: true, message: 'angles saved' });
+		await sendEvents([
+			{
+				seq: nextSeq++,
+				type: 'servo_angles',
+				slot: 1,
+				data: { lockedAngle: 15, unlockedAngle: 120 },
+			},
+		]);
+
+		assert.deepEqual((await findL1()).servoAngles, { lockedAngle: 15, unlockedAngle: 120 });
+
+		// The heartbeat reports them too (this is how they come back after a server restart).
+		await call('POST', '/device/heartbeat', {
+			headers: deviceHeaders(),
+			body: { lockers: [{ slot: 1, lockedAngle: 20, unlockedAngle: 100 }] },
+		});
+
+		assert.deepEqual((await findL1()).servoAngles, { lockedAngle: 20, unlockedAngle: 100 });
+
+		// ── test: the kiosk's answer reaches the admin ──
+		const servoTest = await send('servo-test', { on: true });
+
+		assert.equal(servoTest.status, 202, JSON.stringify(servoTest.data));
+
+		const path = `/admin/commands/${servoTest.data.commandId}`;
+		const before = await call('GET', path, { token: adminToken });
+
+		assert.equal(before.data.command.status, 'pending');
+
+		await ack(servoTest.data.commandId, { ok: false, message: 'locker is in use' });
+
+		const done = await call('GET', path, { token: adminToken });
+
+		assert.equal(done.data.command.status, 'failed');
+		assert.equal(done.data.command.message, 'locker is in use');
+
+		const student = await call('GET', path, { token: studentToken });
+
+		assert.equal(student.status, 403);
+	});
+
 	describe('live updates', () => {
 		let anonymous = null;
 		let admin = null;

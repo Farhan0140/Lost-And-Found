@@ -24,6 +24,7 @@
 
 #include <Arduino.h>
 
+#include "ServoAngles.h"
 #include "config.h"
 
 enum class LockerState : uint8_t {
@@ -53,6 +54,15 @@ public:
 
 	/** Setup portal: move a servo without touching the state machine. */
 	void testServo(uint8_t slot, bool unlocked);
+
+	// ── staff commands from the website ──────────────────────
+	// Both return false (with `message`) while someone is using the locker.
+
+	/** Moves the bolt to try it out (on = unlocked). Ends by itself after SERVO_TEST_MS. */
+	bool servoTest(uint8_t slot, bool on, char *message, size_t messageSize);
+
+	/** Saves new angles in flash, and moves the bolt to where they put it. */
+	bool setServoAngles(uint8_t slot, int locked, int unlocked, char *message, size_t messageSize);
 
 	bool servoDriverFound() const { return driverFound; }
 
@@ -97,6 +107,10 @@ private:
 		bool servoLocked = true;
 		uint32_t servoMovedAt = 0;
 		bool servoPowered = false;
+		ServoAngles angles;
+
+		bool testing = false;       // a servo test from the website is running
+		uint32_t testStartedAt = 0;
 
 		char sessionId[40] = "";
 
@@ -116,6 +130,9 @@ private:
 
 	void enter(Locker &locker, LockerState next);
 	void moveServo(Locker &locker, bool locked);
+	void endServoTest(Locker &locker);
+	void reportServo(const Locker &locker);
+	bool inUse(const Locker &locker) const;
 	void lockAndSettle(Locker &locker);
 	void reportSettled(Locker &locker);
 	void publishSnapshot(const Locker &locker);

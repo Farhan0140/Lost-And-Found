@@ -541,8 +541,14 @@ export const schemas = {
 					type: 'object',
 					properties: {
 						id: uuid('Command ID — ack it after executing'),
-						type: { type: 'string', enum: ['force_open'] },
+						type: {
+							type: 'string',
+							enum: ['force_open', 'servo_test', 'servo_angles'],
+						},
 						slot: { type: 'integer' },
+						params: looseObject(
+							'servo_test: `{ on }` · servo_angles: `{ lockedAngle, unlockedAngle }`',
+						),
 					},
 				},
 				'Commands to execute (re-sent until acked)',
@@ -603,6 +609,11 @@ export const schemas = {
 			doorClosed: nullable(boolean('Last door switch reading')),
 			itemPresent: nullable(boolean('Last IR reading')),
 			servoLocked: nullable(boolean('Last servo state')),
+			servoAngles: nullable(
+				looseObject(
+					'`{ lockedAngle, unlockedAngle }` in degrees, as stored in the ESP32 (null until it reports them)',
+				),
+			),
 			doorOpenedAt: nullable(dateTime('Door open since')),
 			sensorsUpdatedAt: nullable(dateTime('Last sensor update')),
 			currentReport: nullable(looseObject('Report in / reserved for this locker')),

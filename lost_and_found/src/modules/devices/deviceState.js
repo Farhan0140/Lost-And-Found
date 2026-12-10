@@ -37,6 +37,9 @@ function blankState(row) {
 		/** slot → { doorClosed, itemPresent, servoLocked } */
 		sensors: new Map(),
 
+		/** slot → { lockedAngle, unlockedAngle }, as stored in the ESP32's flash */
+		servoAngles: new Map(),
+
 		/** commands not yet acknowledged by the device */
 		commands: [],
 
@@ -81,13 +84,17 @@ export async function loadDevices() {
 	return devices.size;
 }
 
-/** Pending/sent-but-not-acked commands survive a server restart. */
+/**
+ * Pending/sent-but-not-acked commands survive a server restart. Except servo tests: by then
+ * the admin is no longer watching, so the bolt must not move.
+ */
 export async function loadPendingCommands() {
 	const { rows } = await query(
 		`
-		select id, device_id, slot, type, created_at
+		select id, device_id, slot, type, params, created_at
 		from device_commands
 		where status in ('pending', 'sent')
+		  and type <> 'servo_test'
 		  and created_at > now() - interval '10 minutes'
 		order by created_at
 		`,
@@ -98,6 +105,7 @@ export async function loadPendingCommands() {
 			id: row.id,
 			type: row.type,
 			slot: row.slot,
+			params: row.params,
 			createdAt: row.created_at,
 		});
 	}
@@ -235,6 +243,33 @@ export function updateSensors(deviceId, slot, reading) {
 		before.itemPresent !== after.itemPresent ||
 		before.servoLocked !== after.servoLocked
 	);
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Servo angles (the ESP32 stores them; this is only what it last reported)
+// ─────────────────────────────────────────────────────────────
+
+function isAngle(value) {
+	return Number.isInteger(value) && value >= 0 && value <= 180;
+}
+
+/** Returns true if they differ from what we had. Firmware before 1.1.0 reports none. */
+export function updateServoAngles(deviceId, slot, { lockedAngle, unlockedAngle }) {
+	const state = devices.get(deviceId);
+
+	if (!state || !slot || !isAngle(lockedAngle) || !isAngle(unlockedAngle)) {
+		return false;
+	}
+
+	const before = state.servoAngles.get(slot);
+
+	state.servoAngles.set(slot, { lockedAngle, unlockedAngle });
+
+	return before?.lockedAngle !== lockedAngle || before?.unlockedAngle !== unlockedAngle;
+}
+
+export function getServoAngles(deviceId, slot) {
+	return devices.get(deviceId)?.servoAngles.get(slot) ?? null;
 }
 
 // ─────────────────────────────────────────────────────────────

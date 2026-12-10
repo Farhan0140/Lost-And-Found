@@ -10,6 +10,8 @@ import { reasonBody } from '../../modules/admin/common.js';
 import {
 	createDeviceSchema,
 	maintenanceSchema,
+	servoAnglesSchema,
+	servoTestSchema,
 	updateDeviceSchema,
 } from '../../modules/admin/lockers.admin.routes.js';
 import {
@@ -305,6 +307,18 @@ const reportsPaths = {
 const lockerId = pathParam('id', 'Locker ID (number, not the label)', 'integer');
 const deviceId = pathParam('id', 'Device ID, e.g. KIOSK-01', 'string');
 
+const COMMAND_QUEUED = {
+	status: 202,
+	description: 'Command queued',
+	schema: { type: 'object', properties: { commandId: { type: 'string', format: 'uuid' } } },
+	example: { commandId: 'b38031d6-cb8e-4276-97c4-dc0e1ebf033f' },
+};
+
+const SERVO_ERRORS = {
+	404: ['LOCKER_NOT_FOUND'],
+	409: ['LOCKER_UNDER_CONSTRUCTION', 'LOCKER_IN_USE', 'DEVICE_OFFLINE'],
+};
+
 const lockerPaths = {
 	'/admin/lockers': {
 		get: operation({
@@ -404,6 +418,65 @@ const lockerPaths = {
 			bodyExample: { on: true, reason: 'Servo making a grinding noise' },
 			ok: OK,
 			errors: { 404: ['LOCKER_NOT_FOUND'], 409: ['LOCKER_IN_USE', 'NOT_IN_MAINTENANCE'] },
+		}),
+	},
+
+	'/admin/lockers/{id}/servo-test': {
+		post: operation({
+			id: 'adminServoTest',
+			tag: 'Admin · Lockers & devices',
+			summary: 'Move the bolt: on = unlocked, off = locked',
+			description:
+				'Only for a locker that is `available` or in `maintenance`, on an online kiosk. The kiosk puts the bolt back by itself after 60 s. Follow the result with **/admin/commands/{id}**.',
+			auth: 'admin',
+			params: [lockerId],
+			body: servoTestSchema,
+			bodyExample: { on: true, reason: 'Servo test and calibration' },
+			ok: COMMAND_QUEUED,
+			errors: SERVO_ERRORS,
+		}),
+	},
+
+	'/admin/lockers/{id}/servo-angles': {
+		post: operation({
+			id: 'adminServoAngles',
+			tag: 'Admin · Lockers & devices',
+			summary: 'Set the locked / unlocked angle of the servo (stored in the ESP32)',
+			description:
+				'Degrees, 0–180, at least 10° apart. The ESP32 keeps them in its flash memory, so they survive a power cut and a firmware update.',
+			auth: 'admin',
+			params: [lockerId],
+			body: servoAnglesSchema,
+			bodyExample: {
+				lockedAngle: 10,
+				unlockedAngle: 110,
+				reason: 'Servo test and calibration',
+			},
+			ok: COMMAND_QUEUED,
+			errors: SERVO_ERRORS,
+		}),
+	},
+
+	'/admin/commands/{id}': {
+		get: operation({
+			id: 'adminGetCommand',
+			tag: 'Admin · Lockers & devices',
+			summary: 'Has the ESP32 executed a command yet?',
+			auth: 'admin',
+			params: [pathParam('id', 'Command ID')],
+			ok: {
+				schema: { type: 'object', properties: { command: loose } },
+				example: {
+					command: {
+						id: 'b38031d6-cb8e-4276-97c4-dc0e1ebf033f',
+						type: 'servo_test',
+						slot: 2,
+						status: 'done',
+						message: 'bolt unlocked',
+					},
+				},
+			},
+			errors: { 404: ['NOT_FOUND'] },
 		}),
 	},
 

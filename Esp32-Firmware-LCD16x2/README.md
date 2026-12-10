@@ -180,6 +180,7 @@ Up to 48 events wait in RAM while the server is unreachable. If more pile up, th
 | `src/main.cpp` | start-up, setup button, status LED |
 | `src/Lockers.*` | sensors, debouncing, servos, the per-locker state machine |
 | `src/Kiosk.*` | LCD screens, typed codes, buzzer, staff commands |
+| `src/ServoAngles.*` | servo angles of each locker, saved in flash / NVS |
 | `src/Keys.*` | 4×4 keypad, A / B page keys |
 | `src/NetworkTask.*` | Wi-Fi, NTP, all server requests |
 | `src/ApiClient.*` | HTTPS + JSON + device headers |
@@ -194,7 +195,7 @@ Up to 48 events wait in RAM while the server is unreachable. If more pile up, th
 
 All in `include/config.h`, then `pio run -t upload`:
 
-- **Bolt angles:** `SERVO_LOCKED_ANGLE` (10°) and `SERVO_UNLOCKED_ANGLE` (120°, so the bolt travels 110°). Use the portal's servo test. The bolt must clear the door fully when open and be fully engaged when locked, without the servo straining (buzzing) at either end.
+- **Bolt angles:** set them on the website under **Admin → Servo setup**, per locker. The ESP32 saves them in flash, so they survive power cuts and firmware uploads. `SERVO_LOCKED_ANGLE` (10°) and `SERVO_UNLOCKED_ANGLE` (110°) are only used until angles are saved there. The same page has a servo test (on / off); it ends by itself after 60 s. The bolt must clear the door fully when open and be fully engaged when locked, without the servo straining (buzzing) at either end.
 - **Servo range:** `SERVO_MIN_US` / `SERVO_MAX_US` (500–2400 µs). Some SG90 clones want 1000–2000.
 - **Servo buzzing / warm:** `SERVO_RELEASE_AFTER_MOVE = true` switches the signal off 600 ms after each move. The bolt stays put by friction. Set it to `false` if your bolt slides back by itself.
 - **Door switch wired the other way** (open door = GND): `DOOR_CLOSED_LEVEL = HIGH`.

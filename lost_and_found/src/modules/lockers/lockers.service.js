@@ -11,7 +11,12 @@
  */
 
 import { pool } from '../../db/pool.js';
-import { describeDevice, isOnline, onlineDeviceIds } from '../devices/deviceState.js';
+import {
+	describeDevice,
+	getServoAngles,
+	isOnline,
+	onlineDeviceIds,
+} from '../devices/deviceState.js';
 
 /**
  * Picks a free locker on an ONLINE device, skipping rows other transactions are holding
@@ -99,6 +104,7 @@ export async function listLockers() {
 		doorClosed: row.door_closed,
 		itemPresent: row.item_present,
 		servoLocked: row.servo_locked,
+		servoAngles: getServoAngles(row.device_id, row.slot),
 		doorOpenedAt: row.door_opened_at,
 		sensorsUpdatedAt: row.sensors_updated_at,
 		currentReport: row.current_report_id

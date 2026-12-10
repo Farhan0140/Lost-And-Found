@@ -297,6 +297,13 @@ void Kiosk::handleCommands() {
 			buzzer.play(Buzzer::Success);
 			showMessage(MESSAGE_SHOW_MS, line0, "by staff.", "", "");
 		}
+	} else if (strcmp(command.type, "servo_test") == 0) {
+		ack.ok = lockers.servoTest(command.slot, command.on, ack.message, sizeof(ack.message));
+		buzzer.play(ack.ok ? Buzzer::Key : Buzzer::Error);
+	} else if (strcmp(command.type, "servo_angles") == 0) {
+		ack.ok = lockers.setServoAngles(command.slot, command.lockedAngle, command.unlockedAngle,
+			ack.message, sizeof(ack.message));
+		buzzer.play(ack.ok ? Buzzer::Key : Buzzer::Error);
 	} else {
 		LOG("KIOSK", "unknown command type \"%s\"", command.type);
 

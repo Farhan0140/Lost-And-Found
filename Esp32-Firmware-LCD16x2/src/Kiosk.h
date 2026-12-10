@@ -9,7 +9,8 @@
  *
  * Every new screen starts at lines 1–2, so a result or a typed digit is never hidden.
  *
- * Also executes staff commands from the server (force_open) and acknowledges them.
+ * Also executes staff commands from the server (force_open, servo_test, servo_angles) and
+ * acknowledges them.
  * Runs in the hardware loop (core 1); network requests go through the shared queues.
  */
 

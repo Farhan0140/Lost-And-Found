@@ -423,8 +423,22 @@ export const heartbeatBody = {
 	freeHeap: 182344,
 	firmware: '1.0.0',
 	lockers: [
-		{ slot: 1, doorClosed: true, itemPresent: true, servoLocked: true },
-		{ slot: 2, doorClosed: true, itemPresent: false, servoLocked: true },
+		{
+			slot: 1,
+			doorClosed: true,
+			itemPresent: true,
+			servoLocked: true,
+			lockedAngle: 10,
+			unlockedAngle: 110,
+		},
+		{
+			slot: 2,
+			doorClosed: true,
+			itemPresent: false,
+			servoLocked: true,
+			lockedAngle: 10,
+			unlockedAngle: 110,
+		},
 	],
 };
 
@@ -456,6 +470,7 @@ export const adminLocker = {
 	doorClosed: true,
 	itemPresent: false,
 	servoLocked: true,
+	servoAngles: { lockedAngle: 10, unlockedAngle: 110 },
 	doorOpenedAt: null,
 	sensorsUpdatedAt: '2026-11-13T11:11:05.169Z',
 	currentReport: null,

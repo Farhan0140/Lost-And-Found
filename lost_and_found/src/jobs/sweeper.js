@@ -8,7 +8,7 @@
  *   4. Draft expiry      → warn at day 6, abandon at day 7 of no activity
  *   5. Unclaimed items   → stored > 10 days → admin takes custody, locker needs emptying
  *   6. Doors left open   → open > 60 s → open_unresolved
- *   7. Stale commands    → force-open never picked up within 10 min → expired
+ *   7. Stale commands    → never picked up within 10 min (servo test: 1 min) → expired
  *   8. Embedding retry   → pending embeddings are retried while AI is available
  *   9. Draft resume      → see draftRecovery.js
  *  10. Audit head export → once a day, written outside the database
@@ -409,8 +409,12 @@ async function expireStaleCommands() {
 		`
 		update device_commands
 		set status = 'expired'
-		where status in ('pending', 'sent') and created_at < now() - interval '10 minutes'
-		returning id, device_id, slot
+		where status in ('pending', 'sent')
+		  and created_at < now() - case
+		      when type = 'servo_test' then interval '1 minute'
+		      else interval '10 minutes'
+		  end
+		returning id, device_id, slot, type
 		`,
 	);
 
@@ -419,11 +423,12 @@ async function expireStaleCommands() {
 
 		await auditSystem(null, 'command.expired', 'device_command', command.id, {
 			slot: command.slot,
+			type: command.type,
 		});
 
 		logger.warn(
 			'sweeper',
-			`Force-open for slot ${command.slot} on ${command.device_id} was never executed (expired)`,
+			`Command "${command.type}" for slot ${command.slot} on ${command.device_id} was never executed (expired)`,
 		);
 	}
 }

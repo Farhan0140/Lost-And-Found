@@ -22,6 +22,7 @@ import {
 	removeCommand,
 	updateRuntimeInfo,
 	updateSensors,
+	updateServoAngles,
 } from './deviceState.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -166,6 +167,7 @@ export async function verifyKioskCode(deviceId, code) {
  *   item_detected / item_removed   raw IR changes (informational)
  *   door_closed_settled     { itemPresent } — IR stable for `settleMs` (1 s) after the door closed
  *   door_open_too_long      { seconds }
+ *   servo_angles            { lockedAngle, unlockedAngle } saved in the ESP32's flash
  *   error                   { message }
  *
  * Returns the list of `seq` numbers the device may delete from its queue.
@@ -271,6 +273,10 @@ async function applyEvent(deviceId, event) {
 
 		case 'door_open_too_long':
 			await markOpenUnresolved(deviceId, slot, data.seconds);
+			break;
+
+		case 'servo_angles':
+			updateServoAngles(deviceId, slot, data);
 			break;
 
 		case 'error':
@@ -382,6 +388,10 @@ export async function receiveHeartbeat(deviceId, heartbeat) {
 	let anyChanged = false;
 
 	for (const reading of heartbeat.lockers ?? []) {
+		if (updateServoAngles(deviceId, reading.slot, reading)) {
+			anyChanged = true;
+		}
+
 		const changed = updateSensors(deviceId, reading.slot, reading);
 
 		if (changed) {

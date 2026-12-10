@@ -8,7 +8,7 @@
  *
  *   verifyRequests   hardware → network   a 6-digit code typed on the keypad
  *   verifyResults    network → hardware   what the server said about that code
- *   commands         network → hardware   admin commands from /poll (force_open)
+ *   commands         network → hardware   admin commands from /poll (force_open, servo_test, servo_angles)
  *   commandAcks      hardware → network   "done" / "failed" for a command
  *   events           hardware → network   door / servo / sensor events to report
  *   status           both                 link state, timings, locker labels, sensor snapshot
@@ -47,8 +47,11 @@ struct VerifyResult {
 
 struct DeviceCommand {
 	char id[40];
-	char type[20];                  // force_open
+	char type[20];                  // force_open · servo_test · servo_angles
 	uint8_t slot;
+	bool on;                        // servo_test: true = unlocked
+	int lockedAngle;                // servo_angles (-1 = missing)
+	int unlockedAngle;
 };
 
 struct CommandAck {
@@ -121,6 +124,8 @@ struct LockerSnapshot {
 	bool doorClosed = true;
 	bool itemPresent = false;
 	bool servoLocked = true;
+	uint8_t lockedAngle = SERVO_LOCKED_ANGLE;
+	uint8_t unlockedAngle = SERVO_UNLOCKED_ANGLE;
 };
 
 class SharedStatus {

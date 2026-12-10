@@ -38,6 +38,8 @@ const sensorReading = z.object({
 	doorClosed: z.boolean().nullable().optional(),
 	itemPresent: z.boolean().nullable().optional(),
 	servoLocked: z.boolean().nullable().optional(),
+	lockedAngle: z.number().int().min(0).max(180).optional(),
+	unlockedAngle: z.number().int().min(0).max(180).optional(),
 });
 
 export const helloSchema = z.object({
@@ -135,6 +137,7 @@ deviceRouter.get('/poll', async (req, res) => {
 			id: command.id,
 			type: command.type,
 			slot: command.slot,
+			...(command.params ? { params: command.params } : {}),
 		})),
 	});
 });

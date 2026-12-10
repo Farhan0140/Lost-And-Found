@@ -26,6 +26,7 @@ import {
 	Plus,
 	ScrollText,
 	Shield,
+	SlidersHorizontal,
 	User,
 	Users,
 	X,
@@ -403,6 +404,7 @@ const ADMIN_SECTIONS = [
 		links: [
 			{ to: '/admin/lockers', label: 'Lockers', icon: Boxes },
 			{ to: '/admin/devices', label: 'Kiosks (ESP32)', icon: Cpu },
+			{ to: '/admin/servos', label: 'Servo setup', icon: SlidersHorizontal },
 		],
 	},
 	{

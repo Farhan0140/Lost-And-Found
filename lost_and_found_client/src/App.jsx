@@ -46,6 +46,7 @@ const AdminReport = admin('AdminReport');
 const AdminOverflow = admin('AdminOverflow');
 const AdminLockers = admin('AdminLockers');
 const AdminDevices = admin('AdminDevices');
+const AdminServos = admin('AdminServos');
 const AdminUniversity = admin('AdminUniversity');
 const AdminUsers = admin('AdminUsers');
 const AdminZones = admin('AdminZones');
@@ -97,6 +98,7 @@ export const router = createBrowserRouter([
 					{ path: 'overflow', element: lazyPage(AdminOverflow) },
 					{ path: 'lockers', element: lazyPage(AdminLockers) },
 					{ path: 'devices', element: lazyPage(AdminDevices) },
+					{ path: 'servos', element: lazyPage(AdminServos) },
 					{ path: 'university', element: lazyPage(AdminUniversity) },
 					{ path: 'users', element: lazyPage(AdminUsers) },
 					{ path: 'zones', element: lazyPage(AdminZones) },

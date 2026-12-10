@@ -19,6 +19,7 @@ const EVENT_TYPES = [
 	'`item_detected` / `item_removed` — IR sensor changed',
 	'**`door_closed_settled` { itemPresent }** — IR reading stable for 3 s after the door closed. **This decides the outcome**: the server marks the item stored / collected, or the attempt failed.',
 	'`door_open_too_long` — door open past the warning time',
+	'`servo_angles` { lockedAngle, unlockedAngle } — new servo angles were saved in the ESP32',
 	'`error` — a hardware problem worth logging (put the details in `data`)',
 ];
 

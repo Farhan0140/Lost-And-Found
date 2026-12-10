@@ -6,6 +6,9 @@
  *   POST /lockers/:id/confirm-emptied   { reason } → needs_emptying → available
  *   POST /lockers/:id/clear-unresolved  { reason } → open_unresolved → occupied / available
  *   POST /lockers/:id/maintenance       { on, reason }
+ *   POST /lockers/:id/servo-test        { on, reason } → move the bolt (on = unlocked)
+ *   POST /lockers/:id/servo-angles      { lockedAngle, unlockedAngle, reason } → saved in the ESP32
+ *   GET  /commands/:id                  has the ESP32 done it yet?
  *
  *   GET   /devices
  *   POST  /devices                      { id, name, lockerCount, labelPrefix } → secret shown ONCE
@@ -25,7 +28,7 @@ import { validateBody } from '../../middleware/validate.js';
 import { audit } from '../audit/audit.service.js';
 import { isOnline, loadDevices, queueCommand } from '../devices/deviceState.js';
 import { listDevicesWithLockers, listLockers } from '../lockers/lockers.service.js';
-import { adminActor, intParam, reason, reasonBody } from './common.js';
+import { adminActor, intParam, reason, reasonBody, uuidParam } from './common.js';
 
 export const lockersAdminRouter = Router();
 
@@ -262,6 +265,141 @@ lockersAdminRouter.post(
 		res.json({ ok: true });
 	},
 );
+
+// ─────────────────────────────────────────────────────────────
+//  Servo test + angles
+// ─────────────────────────────────────────────────────────────
+
+/** Less than this and the bolt would hardly move. The firmware checks it too. */
+const SERVO_MIN_TRAVEL = 10;
+
+const servoAngle = z.number().int().min(0).max(180);
+
+export const servoTestSchema = z.object({ on: z.boolean(), reason });
+
+export const servoAnglesSchema = z
+	.object({ lockedAngle: servoAngle, unlockedAngle: servoAngle, reason })
+	.refine((body) => Math.abs(body.lockedAngle - body.unlockedAngle) >= SERVO_MIN_TRAVEL, {
+		path: ['unlockedAngle'],
+		message: `must be at least ${SERVO_MIN_TRAVEL}° away from the locked angle`,
+	});
+
+/**
+ * Queues a command that moves the bolt. Only for a locker nobody is using: otherwise a "test"
+ * could open a locker with someone's item in it (force-open is there for that, with a session).
+ */
+async function queueServoCommand(req, type, params) {
+	const id = intParam(req, 'id', 'Locker');
+
+	const command = await withTransaction(async (client) => {
+		const locker = await lockLocker(client, id);
+
+		if (locker.status === 'under_construction') {
+			throw conflict(
+				'LOCKER_UNDER_CONSTRUCTION',
+				`Locker ${locker.label} is under construction and has no servo.`,
+			);
+		}
+
+		if (!['available', 'maintenance'].includes(locker.status)) {
+			throw conflict(
+				'LOCKER_IN_USE',
+				`Locker ${locker.label} is "${locker.status}". Its servo can only be set up while it is available or in maintenance.`,
+			);
+		}
+
+		// Someone has to be watching the bolt: never run this later, when the kiosk is back.
+		if (!isOnline(locker.device_id)) {
+			throw conflict('DEVICE_OFFLINE', `${locker.device_id} is offline.`);
+		}
+
+		const { rows } = await client.query(
+			`
+			insert into device_commands (device_id, locker_id, slot, type, params, reason, issued_by)
+			values ($1, $2, $3, $4, $5, $6, $7)
+			returning id, created_at
+			`,
+			[
+				locker.device_id,
+				locker.id,
+				locker.slot,
+				type,
+				JSON.stringify(params),
+				req.body.reason,
+				req.user.id,
+			],
+		);
+
+		await audit(client, {
+			...adminActor(req),
+			action: `locker.${type}`,
+			entityType: 'locker',
+			entityId: locker.id,
+			reason: req.body.reason,
+			details: { locker: locker.label, commandId: rows[0].id, ...params },
+		});
+
+		return {
+			id: rows[0].id,
+			deviceId: locker.device_id,
+			slot: locker.slot,
+			label: locker.label,
+			createdAt: rows[0].created_at,
+		};
+	});
+
+	queueCommand(command.deviceId, {
+		id: command.id,
+		type,
+		slot: command.slot,
+		params,
+		createdAt: command.createdAt,
+	});
+
+	logger.info('admin', `${type} queued for ${command.label} by ${req.user.studentId}`, params);
+
+	return command.id;
+}
+
+lockersAdminRouter.post(
+	'/lockers/:id/servo-test',
+	validateBody(servoTestSchema),
+	async (req, res) => {
+		const commandId = await queueServoCommand(req, 'servo_test', { on: req.body.on });
+
+		res.status(202).json({ commandId });
+	},
+);
+
+lockersAdminRouter.post(
+	'/lockers/:id/servo-angles',
+	validateBody(servoAnglesSchema),
+	async (req, res) => {
+		const { lockedAngle, unlockedAngle } = req.body;
+
+		const commandId = await queueServoCommand(req, 'servo_angles', {
+			lockedAngle,
+			unlockedAngle,
+		});
+
+		res.status(202).json({ commandId });
+	},
+);
+
+lockersAdminRouter.get('/commands/:id', async (req, res) => {
+	const { rows } = await query(
+		'select id, type, slot, status, result from device_commands where id = $1',
+		[uuidParam(req, 'id', 'Command')],
+	);
+
+	if (!rows[0]) {
+		throw notFound('NOT_FOUND', 'Command not found.');
+	}
+
+	const { result, ...command } = rows[0];
+
+	res.json({ command: { ...command, message: result?.message ?? null } });
+});
 
 // ─────────────────────────────────────────────────────────────
 //  Devices

@@ -57,9 +57,17 @@ constexpr uint8_t PCA9685_ADDRESS = 0x40;
 constexpr uint16_t SERVO_MIN_US = 500;   // pulse for 0°
 constexpr uint16_t SERVO_MAX_US = 2400;  // pulse for 180°
 
-// Angles of the sliding bolt. Test with the "servo test" in the setup portal and adjust.
+// Angles of the sliding bolt, until other ones are saved from the website
+// (Admin → Servo setup). Saved angles live in flash, see ServoAngles.h.
 constexpr uint8_t SERVO_LOCKED_ANGLE = 10;
 constexpr uint8_t SERVO_UNLOCKED_ANGLE = 110;
+
+// The two angles must be at least this far apart, or the bolt would hardly move.
+constexpr uint8_t SERVO_MIN_TRAVEL = 10;
+
+// A servo test started on the website ends by itself after this long: the bolt goes back to
+// where it belongs, so a forgotten test never leaves a locker unlocked.
+constexpr uint32_t SERVO_TEST_MS = 60000;
 
 // How long the servo needs to reach its position before its signal is switched off.
 // Switching off stops SG90 buzzing / heating; the bolt stays where it is.

@@ -82,6 +82,10 @@ void Lockers::begin() {
 
 		locker.slot = index + 1;
 		locker.servoChannel = SERVO_CHANNELS[index];
+		locker.angles = ServoAngles::load(locker.slot);
+
+		LOG("LOCKER", "slot %u: servo locked at %u°, unlocked at %u°", locker.slot,
+			locker.angles.locked, locker.angles.unlocked);
 
 		// Both are switches to GND, held HIGH by a pull-up until they are pressed.
 		pinMode(DOOR_PINS[index], INPUT_PULLUP);
@@ -166,6 +170,10 @@ void Lockers::update() {
 
 	for (Locker &locker : lockers) {
 		updateLocker(locker, now);
+
+		if (locker.testing && now - locker.testStartedAt >= SERVO_TEST_MS) {
+			endServoTest(locker);
+		}
 
 		// Switch the servo signal off once it has had time to move (SG90s buzz otherwise).
 		if (SERVO_RELEASE_AFTER_MOVE && locker.servoPowered && now - locker.servoMovedAt >= SERVO_MOVE_MS) {
@@ -337,6 +345,123 @@ void Lockers::testServo(uint8_t slot, bool unlocked) {
 	publishSnapshot(*locker);
 }
 
+bool Lockers::servoTest(uint8_t slot, bool on, char *message, size_t messageSize) {
+	Locker *locker = find(slot);
+
+	if (!locker) {
+		snprintf(message, messageSize, "slot %u does not exist on this kiosk", slot);
+
+		return false;
+	}
+
+	if (!driverFound) {
+		snprintf(message, messageSize, "servo driver not found");
+
+		return false;
+	}
+
+	if (inUse(*locker)) {
+		snprintf(message, messageSize, "someone is using this locker right now");
+
+		return false;
+	}
+
+	LOG("LOCKER", "slot %u: servo test from the website → %s", slot, on ? "unlocked" : "locked");
+
+	moveServo(*locker, !on);
+
+	locker->testing = true;
+	locker->testStartedAt = millis();
+
+	reportServo(*locker);
+	snprintf(message, messageSize, on ? "bolt unlocked" : "bolt locked");
+
+	return true;
+}
+
+/** Puts the bolt back to where it belongs. */
+void Lockers::endServoTest(Locker &locker) {
+	locker.testing = false;
+
+	const bool shouldBeLocked = locker.state == LockerState::Locked || locker.state == LockerState::Settling;
+
+	if (locker.servoLocked == shouldBeLocked) {
+		return;
+	}
+
+	LOG("LOCKER", "slot %u: servo test over → %s", locker.slot, shouldBeLocked ? "locked" : "unlocked");
+
+	moveServo(locker, shouldBeLocked);
+	reportServo(locker);
+}
+
+bool Lockers::setServoAngles(uint8_t slot, int locked, int unlocked, char *message, size_t messageSize) {
+	Locker *locker = find(slot);
+
+	if (!locker) {
+		snprintf(message, messageSize, "slot %u does not exist on this kiosk", slot);
+
+		return false;
+	}
+
+	if (!ServoAngles::valid(locked, unlocked)) {
+		snprintf(message, messageSize, "angles must be 0-180 and at least %u apart", SERVO_MIN_TRAVEL);
+
+		return false;
+	}
+
+	if (inUse(*locker)) {
+		snprintf(message, messageSize, "someone is using this locker right now");
+
+		return false;
+	}
+
+	ServoAngles next;
+	next.locked = locked;
+	next.unlocked = unlocked;
+
+	if (!next.save(slot)) {
+		LOG("LOCKER", "slot %u: could NOT save the servo angles", slot);
+		snprintf(message, messageSize, "could not write to flash");
+
+		return false;
+	}
+
+	locker->angles = next;
+
+	LOG("LOCKER", "slot %u: servo angles saved: locked %d°, unlocked %d°", slot, locked, unlocked);
+
+	// Same position, new angle: the result is visible straight away. A running test goes on.
+	const bool testing = locker->testing;
+
+	moveServo(*locker, locker->servoLocked);
+	locker->testing = testing;
+
+	char data[56];
+	snprintf(data, sizeof(data), "{\"lockedAngle\":%d,\"unlockedAngle\":%d}", locked, unlocked);
+
+	shared::events.push("servo_angles", slot, nullptr, data);
+	publishSnapshot(*locker);
+
+	snprintf(message, messageSize, "angles saved");
+
+	return true;
+}
+
+/** A student or a force-open has the bolt: staff must not move it under their hands. */
+bool Lockers::inUse(const Locker &locker) const {
+	return locker.sessionId[0] != '\0' ||
+		locker.state == LockerState::Unlocked ||
+		locker.state == LockerState::Closing ||
+		locker.state == LockerState::Settling;
+}
+
+/** Shows the new bolt position on the website straight away (not at the next heartbeat). */
+void Lockers::reportServo(const Locker &locker) {
+	shared::events.push(locker.servoLocked ? "locked" : "unlocked", locker.slot);
+	publishSnapshot(locker);
+}
+
 void Lockers::lockAndSettle(Locker &locker) {
 	moveServo(locker, true);
 
@@ -378,7 +503,7 @@ void Lockers::enter(Locker &locker, LockerState next) {
 }
 
 void Lockers::moveServo(Locker &locker, bool locked) {
-	const uint8_t angle = locked ? SERVO_LOCKED_ANGLE : SERVO_UNLOCKED_ANGLE;
+	const uint8_t angle = locked ? locker.angles.locked : locker.angles.unlocked;
 	const uint16_t pulse = SERVO_MIN_US + (static_cast<uint32_t>(SERVO_MAX_US - SERVO_MIN_US) * angle) / 180;
 
 	if (driverFound) {
@@ -388,6 +513,9 @@ void Lockers::moveServo(Locker &locker, bool locked) {
 	locker.servoLocked = locked;
 	locker.servoPowered = true;
 	locker.servoMovedAt = millis();
+
+	// Any real movement (a code, the door closing) replaces a test.
+	locker.testing = false;
 }
 
 void Lockers::publishSnapshot(const Locker &locker) {
@@ -396,6 +524,8 @@ void Lockers::publishSnapshot(const Locker &locker) {
 	snapshot.doorClosed = locker.door.stable;
 	snapshot.itemPresent = locker.item.stable;
 	snapshot.servoLocked = locker.servoLocked;
+	snapshot.lockedAngle = locker.angles.locked;
+	snapshot.unlockedAngle = locker.angles.unlocked;
 
 	shared::status.setSnapshot(locker.slot, snapshot);
 }
