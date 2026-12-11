@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { query } from '../../db/pool.js';
 import { notFound } from '../../lib/errors.js';
 import { requireAuth } from '../../middleware/auth.js';
+import { getLockerActivity } from '../lockers/lockerActivity.js';
 import { getActiveOtp, issueCollectOtp } from '../otp/otp.service.js';
 import { toStudentMatchView } from './matchView.js';
 
@@ -53,7 +54,12 @@ matchesRouter.get('/:id', async (req, res) => {
 
 	const questionTexts = new Map(match.questions.map((question) => [question.key, question.text]));
 
-	res.json({ match: toStudentMatchView(match, { role, questionTexts }) });
+	res.json({
+		match: {
+			...toStudentMatchView(match, { role, questionTexts }),
+			lockerActivity: await getLockerActivity(req.user.id, { matchId: match.id }),
+		},
+	});
 });
 
 matchesRouter.post('/:id/collect-otp', async (req, res) => {

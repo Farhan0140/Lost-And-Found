@@ -10,6 +10,7 @@
 
 import { RULES } from '../../config/rules.js';
 import { query } from '../../db/pool.js';
+import { getLockerActivity } from '../lockers/lockerActivity.js';
 import { toPublicQuestionSet } from '../questionSets/questionSet.schema.js';
 import { toAdminMatchView, toStudentMatchView } from '../matching/matchView.js';
 import { aiAccuracy } from './answers.js';
@@ -131,6 +132,9 @@ export async function getReportView(reportId, { viewer = 'owner' } = {}) {
 		[reportId],
 	);
 
+	// ── at the locker right now? ──
+	const lockerActivity = isAdmin ? null : await getLockerActivity(report.user_id, { reportId });
+
 	// ── matches ──
 	const matchColumn = report.kind === 'found' ? 'found_report_id' : 'lost_report_id';
 
@@ -223,6 +227,7 @@ export async function getReportView(reportId, { viewer = 'owner' } = {}) {
 					generation: otpResult.rows[0].generation,
 				}
 			: null,
+		lockerActivity,
 		deposit:
 			report.kind === 'found'
 				? {

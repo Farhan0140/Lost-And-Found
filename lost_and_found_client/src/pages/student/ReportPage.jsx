@@ -30,6 +30,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { toast } from 'sonner';
 
+import { LockerActivity } from '../../components/LockerActivity.jsx';
 import { LockerScene } from '../../components/LockerScene.jsx';
 import { ReportStatusBadge, Timeline } from '../../components/StatusVisuals.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
@@ -55,6 +56,10 @@ function pollFor(report) {
 
 	if (report.status === 'draft') {
 		return report.draft?.waitingForAi ? 15_000 : false;
+	}
+
+	if (report.lockerActivity?.live) {
+		return 2_000; // the locker is open: follow the door and the item
 	}
 
 	if (report.activeOtp) {
@@ -449,6 +454,7 @@ function SubmittedReport({ report }) {
 
 			<div className="grid gap-6 lg:grid-cols-3">
 				<div className="space-y-6 lg:col-span-2">
+					<LockerActivity activity={report.lockerActivity} />
 					<StatusPanel report={report} />
 					<Description report={report} />
 				</div>

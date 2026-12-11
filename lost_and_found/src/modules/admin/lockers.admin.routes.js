@@ -27,7 +27,7 @@ import { logger } from '../../lib/logger.js';
 import { validateBody } from '../../middleware/validate.js';
 import { audit } from '../audit/audit.service.js';
 import { isOnline, loadDevices, queueCommand } from '../devices/deviceState.js';
-import { listDevicesWithLockers, listLockers } from '../lockers/lockers.service.js';
+import { listDevicesWithLockers, listLockers, storedReportId } from '../lockers/lockers.service.js';
 import { adminActor, intParam, reason, reasonBody, uuidParam } from './common.js';
 
 export const lockersAdminRouter = Router();
@@ -94,7 +94,11 @@ lockersAdminRouter.post('/lockers/:id/force-open', validateBody(reasonBody), asy
 			entityType: 'locker',
 			entityId: locker.id,
 			reason: req.body.reason,
-			details: { locker: locker.label, commandId: rows[0].id },
+			details: {
+				locker: locker.label,
+				commandId: rows[0].id,
+				reportId: storedReportId(locker),
+			},
 		});
 
 		return {
@@ -212,7 +216,7 @@ lockersAdminRouter.post(
 				entityType: 'locker',
 				entityId: id,
 				reason: req.body.reason,
-				details: { locker: locker.label, newStatus: status },
+				details: { locker: locker.label, newStatus: status, reportId },
 			});
 
 			return status;

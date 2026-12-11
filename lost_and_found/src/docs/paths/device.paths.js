@@ -15,9 +15,11 @@ import * as examples from '../examples.js';
 const EVENT_TYPES = [
 	'`boot` — the ESP32 started',
 	'`unlocked` / `locked` — servo moved',
+	'`unlocked_at_start` — the bolt was unlocked before a restart, and still is: staff get a notice (firmware 1.4.0)',
 	'`door_opened` / `door_closed` — door switch changed',
 	'`item_detected` / `item_removed` — IR sensor changed',
 	'**`door_closed_settled` { itemPresent }** — IR reading stable for 3 s after the door closed. **This decides the outcome**: the server marks the item stored / collected, or the attempt failed.',
+	'`door_warning` — the kiosk started to warn about an open door (firmware 1.3.0)',
 	'`door_open_too_long` — door open past the warning time',
 	'`servo_angles` { lockedAngle, unlockedAngle } — new servo angles were saved in the ESP32',
 	'`error` — a hardware problem worth logging (put the details in `data`)',
@@ -108,6 +110,7 @@ export const devicePaths = {
 			summary: 'Door / IR / servo events — batched and safe to re-send',
 			description: [
 				'Each event has a `seq` number that increases per boot (`bootId`). The response lists the `acked` seq numbers — delete those from the queue and re-send the rest. Re-sent events are not processed twice.',
+				'`sessions` says how the locker sessions behind `door_closed_settled` ended, so the LCD confirms what the server decided.',
 				'',
 				'Event types:',
 				'',
@@ -119,9 +122,44 @@ export const devicePaths = {
 			ok: {
 				schema: {
 					type: 'object',
-					properties: { acked: { type: 'array', items: { type: 'integer' } } },
+					properties: {
+						acked: { type: 'array', items: { type: 'integer' } },
+						sessions: {
+							type: 'array',
+							items: {
+								type: 'object',
+								properties: {
+									sessionId: { type: 'string', format: 'uuid' },
+									ok: {
+										type: 'boolean',
+										description: 'true = item stored / collected',
+									},
+									result: {
+										type: 'string',
+										enum: [
+											'stored',
+											'no_item_detected',
+											'collected',
+											'item_still_present',
+											'closed_item_present',
+											'closed_empty',
+										],
+									},
+								},
+							},
+						},
+					},
 				},
-				example: { acked: [1, 2, 3, 4, 5, 6] },
+				example: {
+					acked: [1, 2, 3, 4, 5, 6],
+					sessions: [
+						{
+							sessionId: '3f0c7f1e-6f0b-4c55-9a39-0d5b7a8f2b11',
+							ok: true,
+							result: 'stored',
+						},
+					],
+				},
 			},
 		}),
 	},

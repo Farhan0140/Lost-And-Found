@@ -153,9 +153,7 @@ deviceRouter.post('/otp/verify', validateBody(verifySchema), async (req, res) =>
 });
 
 deviceRouter.post('/events', validateBody(eventsSchema), async (req, res) => {
-	const acked = await receiveEvents(req.device.id, req.body.bootId, req.body.events);
-
-	res.json({ acked });
+	res.json(await receiveEvents(req.device.id, req.body.bootId, req.body.events));
 });
 
 deviceRouter.post('/commands/:id/ack', validateBody(ackSchema), async (req, res) => {

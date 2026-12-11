@@ -104,7 +104,7 @@ src/
     lockers/                locker assignment, custody (door + IR confirmation)
     devices/                ESP32 API, in-memory device state, events, kiosk lockout
     notifications/          in-app notifications
-    audit/                  hash-chained audit log
+    audit/                  hash-chained audit log + the words shown for each action (auditActions.js)
     admin/                  admin API (review queue, lockers, devices, university DB, users, zones, question sets, audit)
 scripts/                    evaluate, list-models, generate-question-sets, create-device, verify-audit
 tests/                      node:test suites + frozen evaluation fixtures
@@ -163,7 +163,7 @@ Summary:
 | POST | `/device/events` `{ bootId, events }` | door/IR/servo events, batched, re-sendable |
 | POST | `/device/commands/:id/ack` | after executing a force-open |
 
-Device events: `boot`, `unlocked`, `locked`, `door_opened`, `door_closed`, `item_detected`, `item_removed`, **`door_closed_settled { itemPresent }`** (door closed for 1 s with an unchanged IR reading — this is what marks an item stored or collected), `door_open_too_long`, `error`.
+Device events: `boot`, `unlocked`, `locked`, `unlocked_at_start`, `door_opened`, `door_closed`, `item_detected`, `item_removed`, **`door_closed_settled { itemPresent }`** (door closed for 1 s with an unchanged IR reading — this is what marks an item stored or collected), `door_warning`, `door_open_too_long`, `error`.
 
 ## 7. Decisions made in REVIEW_ANSWERS.md (all defaults)
 

@@ -163,6 +163,7 @@ export const newDraft = {
 		embeddingStatus: 'pending',
 		locker: null,
 		activeOtp: null,
+		lockerActivity: null,
 		deposit: { generations: 0, generationLimit: 5, queuedAt: null, otpValidMinutes: 30 },
 		matches: [],
 		storedAt: null,
@@ -222,6 +223,7 @@ export const submittedReport = {
 		embeddingStatus: 'ready',
 		locker: null,
 		activeOtp: null,
+		lockerActivity: null,
 		matches: [],
 		storedAt: null,
 		collectedAt: null,
@@ -369,6 +371,7 @@ export const studentMatch = {
 		canGetOtp: true,
 		otpWarning:
 			'The collection code is valid for only 5 minutes — generate it when you are standing at the locker.',
+		lockerActivity: null,
 	},
 };
 
@@ -743,6 +746,31 @@ export const auditEntries = {
 			hash: '69511c59bed59f4b696d504a20f8e1487e97049976d7c82cb1ce9d3d0cac5dd8',
 			actor_student_id: 'ADMIN001',
 			actor_name: 'SmartFind Admin',
+			story: {
+				group: 'other',
+				label: 'Open requested',
+				tone: 'accent',
+				text: 'SmartFind Admin told the kiosk to open locker L2.',
+				pieces: [
+					{ text: 'SmartFind Admin', strong: true },
+					{ text: ' told the kiosk to open ' },
+					{ text: 'locker L2', strong: true },
+					{ text: '.' },
+				],
+				note: 'A request. A separate entry shows whether the kiosk really opened it.',
+				people: [
+					{
+						role: 'Done by',
+						name: 'SmartFind Admin',
+						studentId: 'ADMIN001',
+						hint: 'Admin',
+					},
+				],
+				extra: [],
+				locker: 'L2',
+				item: null,
+				journey: [],
+			},
 		},
 	],
 };

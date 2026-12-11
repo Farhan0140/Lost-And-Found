@@ -122,6 +122,7 @@ universityAdminRouter.post('/', validateBody(createSchema), async (req, res) => 
 		action: 'university_student.created',
 		entityType: 'university_student',
 		entityId: body.studentId,
+		details: { fullName: rows[0].full_name },
 	});
 
 	res.status(201).json({ student: toView(rows[0]) });
@@ -160,6 +161,7 @@ universityAdminRouter.put('/:studentId', validateBody(updateSchema), async (req,
 		entityType: 'university_student',
 		entityId: req.params.studentId,
 		details: {
+			fullName: rows[0].full_name,
 			changed: Object.keys(body).map((key) =>
 				key === 'nationalId' ? 'nationalId (hashed)' : key,
 			),
@@ -170,11 +172,12 @@ universityAdminRouter.put('/:studentId', validateBody(updateSchema), async (req,
 });
 
 universityAdminRouter.delete('/:studentId', validateBody(reasonBody), async (req, res) => {
-	const { rowCount } = await query('delete from university_students where student_id = $1', [
-		req.params.studentId,
-	]);
+	const { rows } = await query(
+		'delete from university_students where student_id = $1 returning full_name',
+		[req.params.studentId],
+	);
 
-	if (rowCount === 0) {
+	if (rows.length === 0) {
 		throw notFound('STUDENT_NOT_FOUND', 'Student not found.');
 	}
 
@@ -184,6 +187,7 @@ universityAdminRouter.delete('/:studentId', validateBody(reasonBody), async (req
 		entityType: 'university_student',
 		entityId: req.params.studentId,
 		reason: req.body.reason,
+		details: { fullName: rows[0].full_name },
 	});
 
 	res.json({ ok: true });

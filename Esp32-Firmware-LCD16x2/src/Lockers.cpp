@@ -1,14 +1,11 @@
 #include "Lockers.h"
 
-#include <Adafruit_PWMServoDriver.h>
-#include <Wire.h>
-
+#include "BoltMemory.h"
 #include "Log.h"
+#include "Servos.h"
 #include "Shared.h"
 
 Lockers lockers;
-
-static Adafruit_PWMServoDriver servoDriver(PCA9685_ADDRESS, Wire);
 
 const char *lockerStateName(LockerState state) {
 	switch (state) {
@@ -62,26 +59,12 @@ static bool hasInternalPullup(uint8_t pin) {
 }
 
 void Lockers::begin() {
-	Wire.beginTransmission(PCA9685_ADDRESS);
-	driverFound = Wire.endTransmission() == 0;
-
-	if (driverFound) {
-		servoDriver.begin();
-		servoDriver.setOscillatorFrequency(27000000);
-		servoDriver.setPWMFreq(50);
-
-		LOG("LOCKER", "PCA9685 servo driver found at 0x%02X", PCA9685_ADDRESS);
-	} else {
-		LOG("LOCKER", "PCA9685 NOT found at 0x%02X — servos will not move", PCA9685_ADDRESS);
-	}
-
 	const uint32_t now = millis();
 
 	for (uint8_t index = 0; index < LOCKER_COUNT; index++) {
 		Locker &locker = lockers[index];
 
 		locker.slot = index + 1;
-		locker.servoChannel = SERVO_CHANNELS[index];
 		locker.angles = ServoAngles::load(locker.slot);
 
 		LOG("LOCKER", "slot %u: servo locked at %u°, unlocked at %u°", locker.slot,
@@ -117,23 +100,13 @@ void Lockers::begin() {
 		locker.door.rawChangedAt = locker.item.rawChangedAt = now;
 		locker.itemStableSince = now;
 
-		if (locker.door.stable) {
-			// Door closed → safe state is LOCKED.
-			moveServo(locker, true);
-			enter(locker, LockerState::Locked);
-		} else {
-			// Door open (power cut while open?) → keep the bolt out of the way so the door
-			// can be closed; it locks as soon as it is.
-			moveServo(locker, false);
-			locker.openedAt = now;
-			enter(locker, LockerState::Open);
-		}
-
+		startFrom(locker, now);
 		publishSnapshot(locker);
 
-		LOG("LOCKER", "slot %u: door %s, %s → %s", locker.slot,
+		LOG("LOCKER", "slot %u: door %s, %s, bolt was left %s → %s (servo not moved)", locker.slot,
 			locker.door.stable ? "closed" : "OPEN",
 			locker.item.stable ? "item present" : "empty",
+			locker.servoLocked ? "locked" : "UNLOCKED",
 			lockerStateName(locker.state));
 	}
 
@@ -156,8 +129,29 @@ void Lockers::begin() {
 
 	shared::events.push("boot", 0, nullptr, data);
 
-	if (!driverFound) {
-		shared::events.push("error", 0, nullptr, "{\"message\":\"PCA9685 servo driver not found\"}");
+	// Staff have to know about a locker that is standing unlocked.
+	for (const Locker &locker : lockers) {
+		if (!locker.servoLocked) {
+			shared::events.push("unlocked_at_start", locker.slot);
+		}
+	}
+}
+
+/**
+ * After a restart the locker goes on from where its bolt was left. The servo is not touched,
+ * whatever the door switch says: an open, broken or unconnected switch must not open a locker.
+ */
+void Lockers::startFrom(Locker &locker, uint32_t now) {
+	locker.servoLocked = locker.savedLocked = boltMemory::isLocked(locker.slot);
+
+	if (locker.servoLocked) {
+		enter(locker, LockerState::Locked);
+	} else if (locker.door.stable) {
+		enter(locker, LockerState::Unlocked);
+		locker.unlockedAtStart = true;
+	} else {
+		locker.openedAt = now;
+		enter(locker, LockerState::Open);
 	}
 }
 
@@ -176,12 +170,16 @@ void Lockers::update() {
 		}
 
 		// Switch the servo signal off once it has had time to move (SG90s buzz otherwise).
-		if (SERVO_RELEASE_AFTER_MOVE && locker.servoPowered && now - locker.servoMovedAt >= SERVO_MOVE_MS) {
-			if (driverFound) {
-				servoDriver.setPWM(locker.servoChannel, 0, 4096);   // 4096 = fully off
+		// millis(), not `now`: the servo may have been started a few lines above, AFTER `now`.
+		if (locker.servoPowered && millis() - locker.servoMovedAt >= SERVO_MOVE_MS) {
+			if (SERVO_RELEASE_AFTER_MOVE) {
+				servos::release(locker.slot);
 			}
 
 			locker.servoPowered = false;
+			servoStopped = true;
+
+			rememberBolt(locker);
 		}
 	}
 }
@@ -223,7 +221,7 @@ void Lockers::updateLocker(Locker &locker, uint32_t now) {
 			if (!doorClosed) {
 				locker.openedAt = now;
 				enter(locker, LockerState::Open);
-			} else if (inState >= UNLOCK_WINDOW_MS) {
+			} else if (!locker.unlockedAtStart && inState >= UNLOCK_WINDOW_MS) {
 				LOG("LOCKER", "slot %u: door was not opened within %lu s — locking again",
 					locker.slot, static_cast<unsigned long>(UNLOCK_WINDOW_MS / 1000));
 
@@ -236,6 +234,9 @@ void Lockers::updateLocker(Locker &locker, uint32_t now) {
 
 			if (!locker.warned && openFor >= timings.doorWarningMs) {
 				locker.warned = true;
+
+				// The website shows the same warning.
+				shared::events.push("door_warning", locker.slot, locker.sessionId);
 
 				LOG("LOCKER", "slot %u: door open for %lu s — warning", locker.slot,
 					static_cast<unsigned long>(openFor / 1000));
@@ -305,6 +306,12 @@ bool Lockers::unlock(uint8_t slot, const char *sessionId, char *message, size_t 
 		case LockerState::Unlocked:
 		case LockerState::Open:
 		case LockerState::Closing:
+			// Door open with the bolt locked (a bad door switch, for example), or unlocked since
+			// a restart: not opened by anybody, so this is a normal opening.
+			if (locker->servoLocked || locker->unlockedAtStart) {
+				break;
+			}
+
 			// Already open — nothing to do, but the new session takes over.
 			strlcpy(locker->sessionId, sessionId ? sessionId : "", sizeof(locker->sessionId));
 			snprintf(message, messageSize, "already open");
@@ -312,17 +319,11 @@ bool Lockers::unlock(uint8_t slot, const char *sessionId, char *message, size_t 
 			return true;
 	}
 
-	if (!driverFound) {
-		snprintf(message, messageSize, "servo driver not found");
-		shared::events.push("error", slot, sessionId, "{\"message\":\"unlock failed: servo driver not found\"}");
-
-		return false;
-	}
-
 	strlcpy(locker->sessionId, sessionId ? sessionId : "", sizeof(locker->sessionId));
 
 	moveServo(*locker, false);
 	enter(*locker, LockerState::Unlocked);
+	locker->unlockedAtStart = false;
 
 	shared::events.push("unlocked", slot, locker->sessionId);
 	publishSnapshot(*locker);
@@ -354,12 +355,6 @@ bool Lockers::servoTest(uint8_t slot, bool on, char *message, size_t messageSize
 		return false;
 	}
 
-	if (!driverFound) {
-		snprintf(message, messageSize, "servo driver not found");
-
-		return false;
-	}
-
 	if (inUse(*locker)) {
 		snprintf(message, messageSize, "someone is using this locker right now");
 
@@ -368,8 +363,18 @@ bool Lockers::servoTest(uint8_t slot, bool on, char *message, size_t messageSize
 
 	LOG("LOCKER", "slot %u: servo test from the website → %s", slot, on ? "unlocked" : "locked");
 
+	// Switching On twice: "before" is still what it was before the first time.
+	bool lockedBefore = locker->testing ? locker->lockedBeforeTest : locker->servoLocked;
+
 	moveServo(*locker, !on);
 
+	// Staff locked a bolt that was unlocked since a restart → an ordinary locked locker again.
+	if (!on && locker->unlockedAtStart) {
+		enter(*locker, LockerState::Locked);
+		lockedBefore = true;
+	}
+
+	locker->lockedBeforeTest = lockedBefore;
 	locker->testing = true;
 	locker->testStartedAt = millis();
 
@@ -379,19 +384,17 @@ bool Lockers::servoTest(uint8_t slot, bool on, char *message, size_t messageSize
 	return true;
 }
 
-/** Puts the bolt back to where it belongs. */
+/** Locks the bolt again if the test unlocked it. Never the other way: time must not open a locker. */
 void Lockers::endServoTest(Locker &locker) {
 	locker.testing = false;
 
-	const bool shouldBeLocked = locker.state == LockerState::Locked || locker.state == LockerState::Settling;
-
-	if (locker.servoLocked == shouldBeLocked) {
+	if (locker.servoLocked || !locker.lockedBeforeTest) {
 		return;
 	}
 
-	LOG("LOCKER", "slot %u: servo test over → %s", locker.slot, shouldBeLocked ? "locked" : "unlocked");
+	LOG("LOCKER", "slot %u: servo test over → locked", locker.slot);
 
-	moveServo(locker, shouldBeLocked);
+	moveServo(locker, true);
 	reportServo(locker);
 }
 
@@ -451,7 +454,7 @@ bool Lockers::setServoAngles(uint8_t slot, int locked, int unlocked, char *messa
 /** A student or a force-open has the bolt: staff must not move it under their hands. */
 bool Lockers::inUse(const Locker &locker) const {
 	return locker.sessionId[0] != '\0' ||
-		locker.state == LockerState::Unlocked ||
+		(locker.state == LockerState::Unlocked && !locker.unlockedAtStart) ||
 		locker.state == LockerState::Closing ||
 		locker.state == LockerState::Settling;
 }
@@ -463,7 +466,10 @@ void Lockers::reportServo(const Locker &locker) {
 }
 
 void Lockers::lockAndSettle(Locker &locker) {
-	moveServo(locker, true);
+	// Already locked when the door was opened by force, or looked open after a restart.
+	if (!locker.servoLocked) {
+		moveServo(locker, true);
+	}
 
 	shared::events.push("locked", locker.slot, locker.sessionId);
 
@@ -498,17 +504,24 @@ void Lockers::enter(Locker &locker, LockerState next) {
 		locker.reportedTooLong = false;
 	}
 
+	if (next != LockerState::Unlocked) {
+		locker.unlockedAtStart = false;
+	}
+
 	locker.state = next;
 	locker.stateSince = millis();
 }
 
+/** The ONLY place that moves a bolt. Never called at start-up. */
 void Lockers::moveServo(Locker &locker, bool locked) {
-	const uint8_t angle = locked ? locker.angles.locked : locker.angles.unlocked;
-	const uint16_t pulse = SERVO_MIN_US + (static_cast<uint32_t>(SERVO_MAX_US - SERVO_MIN_US) * angle) / 180;
-
-	if (driverFound) {
-		servoDriver.writeMicroseconds(locker.servoChannel, pulse);
+	// "Unlocked" is remembered before the bolt leaves, "locked" once it has arrived (update()).
+	// So if the power fails halfway, the kiosk never calls a half-open locker locked.
+	if (!locked) {
+		locker.servoLocked = false;
+		rememberBolt(locker);
 	}
+
+	servos::move(locker.slot, locked ? locker.angles.locked : locker.angles.unlocked);
 
 	locker.servoLocked = locked;
 	locker.servoPowered = true;
@@ -516,6 +529,21 @@ void Lockers::moveServo(Locker &locker, bool locked) {
 
 	// Any real movement (a code, the door closing) replaces a test.
 	locker.testing = false;
+}
+
+/** Saves the bolt position for the next start (only when it changed: flash wears out). */
+void Lockers::rememberBolt(Locker &locker) {
+	if (locker.savedLocked == locker.servoLocked) {
+		return;
+	}
+
+	if (!boltMemory::save(locker.slot, locker.servoLocked)) {
+		LOG("LOCKER", "slot %u: could NOT save the bolt position", locker.slot);
+
+		return;
+	}
+
+	locker.savedLocked = locker.servoLocked;
 }
 
 void Lockers::publishSnapshot(const Locker &locker) {
@@ -574,6 +602,13 @@ bool Lockers::servoLocked(uint8_t slot) const {
 	return locker ? locker->servoLocked : true;
 }
 
+bool Lockers::takeServoStopped() {
+	const bool stopped = servoStopped;
+	servoStopped = false;
+
+	return stopped;
+}
+
 bool Lockers::anyDoorWarning() const {
 	for (const Locker &locker : lockers) {
 		if (locker.warned && (locker.state == LockerState::Open || locker.state == LockerState::Closing)) {
@@ -582,6 +617,12 @@ bool Lockers::anyDoorWarning() const {
 	}
 
 	return false;
+}
+
+bool Lockers::doorWarning(uint8_t slot) const {
+	const Locker *locker = find(slot);
+
+	return locker && locker->warned && locker->state == LockerState::Open;
 }
 
 void Lockers::openDoorLabels(char *out, size_t size) const {

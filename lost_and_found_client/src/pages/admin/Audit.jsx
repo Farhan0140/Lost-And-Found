@@ -1,123 +1,145 @@
 /**
- * /admin/audit — the append-only, hash-chained audit log.
+ * /admin/audit — who did what, with which item, and when.
+ * /admin/audit?item=<report id> — everything that happened to one item.
  *
- * Each entry stores the hash of the previous one, so editing or deleting an old entry
- * breaks the chain. "Verify chain" re-computes every hash on the server and reports
- * the first broken entry, if any.
+ * Entries cannot be changed: each one stores the hash of the one before it, so editing or
+ * deleting an old entry breaks the chain. "Verify chain" re-computes every hash on the server
+ * and reports the first broken entry, if any.
  */
 
-import clsx from 'clsx';
-import { ChevronDown, Link2, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react';
+import { History, ScrollText, ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 
-import { Badge } from '../../components/ui/Badge.jsx';
 import { Button } from '../../components/ui/Button.jsx';
-import { Callout, ErrorState, SkeletonRows } from '../../components/ui/Feedback.jsx';
-import { Input, Select } from '../../components/ui/Form.jsx';
-import { PageHeader, Pagination, Table } from '../../components/ui/Layout.jsx';
+import { Callout, EmptyState, ErrorState, Skeleton } from '../../components/ui/Feedback.jsx';
+import { Input, SearchInput, Select } from '../../components/ui/Form.jsx';
+import { PageHeader, Pagination, Tabs } from '../../components/ui/Layout.jsx';
 import { api } from '../../lib/api.js';
-import { formatDateTime, humanize } from '../../lib/format.js';
+import {
+	campusDate,
+	CAMPUS_UTC_OFFSET,
+	daysAgoInCampus,
+	formatDay,
+	todayInCampus,
+} from '../../lib/format.js';
 import { useDebounced, usePageTitle } from '../../lib/hooks.js';
 import { useAdmin } from '../../lib/queries.js';
-import { JsonBlock, PAGE_SIZE, Toolbar } from './shared.jsx';
+import { AuditEntry } from './AuditEntry.jsx';
+import { PAGE_SIZE } from './shared.jsx';
 
-const ACTOR_TONE = { admin: 'accent', user: 'brand', device: 'info', system: 'neutral' };
+/** The stages of an item, in order, then the rest (backend: GROUPS in auditActions.js). */
+const TABS = [
+	{ value: 'all', label: 'Everything' },
+	{ value: 'lost', label: 'Reported lost' },
+	{ value: 'found', label: 'Reported found' },
+	{ value: 'stored', label: 'Put in locker' },
+	{ value: 'matched', label: 'Matched' },
+	{ value: 'claimed', label: 'Claimed' },
+	{ value: 'returned', label: 'Returned' },
+	{ value: 'problem', label: 'Problems' },
+	{ value: 'other', label: 'Other' },
+];
 
-function ChainLink({ hash }) {
+const ACTORS = [
+	{ value: 'user', label: 'Students' },
+	{ value: 'admin', label: 'Admins' },
+	{ value: 'device', label: 'Kiosks' },
+	{ value: 'system', label: 'Automatic' },
+];
+
+const NO_FILTERS = { group: 'all', actorType: '', search: '', from: '', to: '' };
+
+/** "2026-12-11" (a campus day) → the moment it starts or ends. */
+function dayStart(day) {
+	return day ? new Date(`${day}T00:00:00${CAMPUS_UTC_OFFSET}`).toISOString() : undefined;
+}
+
+function dayEnd(day) {
+	return day ? new Date(`${day}T23:59:59.999${CAMPUS_UTC_OFFSET}`).toISOString() : undefined;
+}
+
+/** Newest first → [{ day, entries }] */
+function groupByDay(entries) {
+	const days = [];
+
+	for (const entry of entries) {
+		const day = campusDate(entry.at);
+		const last = days.at(-1);
+
+		if (last?.day === day) {
+			last.entries.push(entry);
+		} else {
+			days.push({ day, entries: [entry] });
+		}
+	}
+
+	return days;
+}
+
+function dayTitle(day) {
+	if (day === todayInCampus()) {
+		return 'Today';
+	}
+
+	return day === daysAgoInCampus(1) ? 'Yesterday' : formatDay(day);
+}
+
+function LoadingList() {
 	return (
-		<span className="font-mono text-[11px] text-subtle">
-			{hash ? `${hash.slice(0, 10)}…` : '—'}
-		</span>
+		<div className="divide-y divide-line rounded-2xl border border-line bg-surface">
+			{Array.from({ length: 6 }, (_, index) => (
+				<div key={index} className="flex gap-4 px-5 py-5">
+					<Skeleton className="size-10 rounded-xl" />
+					<div className="flex-1 space-y-2">
+						<Skeleton className="h-4 w-32" />
+						<Skeleton className="h-4 w-3/4" />
+					</div>
+				</div>
+			))}
+		</div>
 	);
 }
 
-function AuditRow({ entry }) {
-	const [open, setOpen] = useState(false);
+/** Result of "Verify chain". */
+function Verification({ result }) {
+	if (result.ok) {
+		return (
+			<Callout tone="ok" icon={ShieldCheck} title="Chain intact">
+				All {result.checked} entries match their hashes.
+			</Callout>
+		);
+	}
 
 	return (
-		<>
-			<tr className="cursor-pointer" onClick={() => setOpen((value) => !value)}>
-				<td className="px-4 py-3 font-mono text-xs text-subtle">#{entry.id}</td>
-				<td className="px-4 py-3 text-muted">{formatDateTime(entry.at)}</td>
-				<td className="px-4 py-3">
-					<Badge tone={ACTOR_TONE[entry.actor_type] ?? 'neutral'}>
-						{entry.actor_type}
-					</Badge>
-					{entry.actor_name && (
-						<p className="mt-1 text-xs text-subtle">{entry.actor_name}</p>
-					)}
-				</td>
-				<td className="px-4 py-3 font-mono text-xs text-brand">{entry.action}</td>
-				<td className="px-4 py-3 text-muted">
-					{entry.entity_type}
-					{entry.entity_id && (
-						<span className="ml-1 font-mono text-xs text-subtle">
-							{String(entry.entity_id).slice(0, 12)}
-						</span>
-					)}
-				</td>
-				<td className="max-w-xs truncate px-4 py-3 text-muted">{entry.reason ?? '—'}</td>
-				<td className="px-4 py-3">
-					<ChevronDown
-						className={clsx(
-							'size-4 text-subtle transition-transform',
-							open && 'rotate-180',
-						)}
-					/>
-				</td>
-			</tr>
-
-			<AnimatePresence>
-				{open && (
-					<tr>
-						<td colSpan={7} className="bg-surface-2/30 px-4 py-0">
-							<motion.div
-								initial={{ height: 0, opacity: 0 }}
-								animate={{ height: 'auto', opacity: 1 }}
-								exit={{ height: 0, opacity: 0 }}
-								className="overflow-hidden"
-							>
-								<div className="grid gap-4 py-4 md:grid-cols-[1fr_auto]">
-									<JsonBlock value={entry.details ?? {}} />
-									<div className="space-y-2 text-xs">
-										<p className="flex items-center gap-2 text-muted">
-											<Link2 className="size-3.5" /> previous{' '}
-											<ChainLink hash={entry.prev_hash} />
-										</p>
-										<p className="flex items-center gap-2 text-muted">
-											<ShieldCheck className="size-3.5 text-ok" /> this{' '}
-											<ChainLink hash={entry.hash} />
-										</p>
-									</div>
-								</div>
-							</motion.div>
-						</td>
-					</tr>
-				)}
-			</AnimatePresence>
-		</>
+		<Callout tone="bad" icon={ShieldAlert} title="Chain broken">
+			{result.firstBrokenId ? `Entry #${result.firstBrokenId}: ` : ''}
+			{result.problem}
+		</Callout>
 	);
 }
 
 export function AdminAudit() {
 	usePageTitle('Audit log');
 
+	const [params, setParams] = useSearchParams();
+	const itemId = params.get('item') ?? undefined;
+
 	const [page, setPage] = useState(1);
-	const [action, setAction] = useState('');
-	const [actorType, setActorType] = useState('');
-	const [entityId, setEntityId] = useState('');
-	const debouncedEntity = useDebounced(entityId, 350);
+	const [filters, setFilters] = useState(NO_FILTERS);
+	const search = useDebounced(filters.search.trim(), 350);
 
 	const [verifying, setVerifying] = useState(false);
 	const [verification, setVerification] = useState(null);
 
-	const actions = useAdmin('/admin/audit/actions', undefined, { staleTime: 60_000 });
-
 	const entries = useAdmin('/admin/audit', {
-		action: action || undefined,
-		actorType: actorType || undefined,
-		entityId: debouncedEntity || undefined,
+		group: filters.group === 'all' ? undefined : filters.group,
+		actorType: filters.actorType || undefined,
+		search: search || undefined,
+		from: dayStart(filters.from),
+		to: dayEnd(filters.to),
+		itemId,
 		page,
 		pageSize: PAGE_SIZE,
 	});
@@ -134,17 +156,34 @@ export function AdminAudit() {
 		}
 	};
 
-	const filter = (setter) => (event) => {
-		setter(event.target.value);
+	const change = (name) => (value) => {
+		setFilters((current) => ({ ...current, [name]: value }));
 		setPage(1);
 	};
+
+	/** One item's history starts without filters, so nothing of it is hidden. */
+	const showItem = (reportId) => {
+		setFilters(NO_FILTERS);
+		setPage(1);
+		setParams({ item: reportId });
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	};
+
+	const showEverything = () => {
+		setFilters(NO_FILTERS);
+		setPage(1);
+		setParams({});
+	};
+
+	const filtered = Object.keys(NO_FILTERS).some((name) => filters[name] !== NO_FILTERS[name]);
+	const list = entries.data?.entries ?? [];
 
 	return (
 		<>
 			<PageHeader
 				eyebrow="Admin"
 				title="Audit log"
-				description="Every decision and device event, append-only and hash-chained."
+				description="Who did what, with which item, and when. Entries cannot be edited or deleted."
 				actions={
 					<Button icon={ShieldQuestion} loading={verifying} onClick={verify}>
 						Verify chain
@@ -160,88 +199,133 @@ export function AdminAudit() {
 						exit={{ opacity: 0 }}
 						className="mb-6"
 					>
-						{verification.ok ? (
-							<Callout tone="ok" icon={ShieldCheck} title="Chain intact">
-								All {verification.checked} entries match their hashes.
-							</Callout>
-						) : (
-							<Callout tone="bad" icon={ShieldAlert} title="Chain broken">
-								{verification.firstBrokenId
-									? `Entry #${verification.firstBrokenId}: `
-									: ''}
-								{verification.problem}
-							</Callout>
-						)}
+						<Verification result={verification} />
 					</motion.div>
 				)}
 			</AnimatePresence>
 
-			<Toolbar>
-				<Select
-					value={action}
-					onChange={filter(setAction)}
-					className="w-60"
-					aria-label="Action"
+			{itemId && (
+				<Callout
+					tone="brand"
+					icon={History}
+					title="History of one item"
+					className="mb-4"
+					action={
+						<Button size="sm" variant="outline" onClick={showEverything}>
+							Show all items
+						</Button>
+					}
 				>
-					<option value="">All actions</option>
-					{(actions.data?.actions ?? []).map((item) => (
-						<option key={item} value={item}>
-							{item}
+					Only entries about this item are shown.
+				</Callout>
+			)}
+
+			<Tabs
+				id="audit"
+				items={TABS}
+				value={filters.group}
+				onChange={change('group')}
+				className="mb-4"
+			/>
+
+			<div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_12rem_auto_auto]">
+				<SearchInput
+					value={filters.search}
+					onChange={change('search')}
+					placeholder="Name, student ID, item or locker"
+				/>
+
+				<Select
+					value={filters.actorType}
+					onChange={(event) => change('actorType')(event.target.value)}
+					aria-label="Done by"
+				>
+					<option value="">Done by anyone</option>
+					{ACTORS.map((actor) => (
+						<option key={actor.value} value={actor.value}>
+							{actor.label}
 						</option>
 					))}
 				</Select>
-				<Select
-					value={actorType}
-					onChange={filter(setActorType)}
-					className="w-40"
-					aria-label="Actor"
-				>
-					<option value="">Any actor</option>
-					{['user', 'admin', 'device', 'system'].map((item) => (
-						<option key={item} value={item}>
-							{humanize(item)}
-						</option>
-					))}
-				</Select>
-				<div className="w-full sm:w-64">
+
+				<label className="flex items-center gap-2 text-sm text-muted">
+					<span className="w-10 shrink-0 sm:w-auto">From</span>
 					<Input
-						value={entityId}
-						onChange={filter(setEntityId)}
-						placeholder="Entity ID (report, locker…)"
+						type="date"
+						value={filters.from}
+						max={filters.to || todayInCampus()}
+						onChange={(event) => change('from')(event.target.value)}
 					/>
-				</div>
-			</Toolbar>
+				</label>
+
+				<label className="flex items-center gap-2 text-sm text-muted">
+					<span className="w-10 shrink-0 sm:w-auto">To</span>
+					<Input
+						type="date"
+						value={filters.to}
+						min={filters.from}
+						max={todayInCampus()}
+						onChange={(event) => change('to')(event.target.value)}
+					/>
+				</label>
+			</div>
 
 			{entries.isError ? (
 				<ErrorState error={entries.error} onRetry={entries.refetch} />
-			) : (
-				<Table
-					head={['#', 'When', 'Actor', 'Action', 'Entity', 'Reason', '']}
-					footer={
-						entries.data && (
-							<Pagination
-								page={page}
-								pageSize={PAGE_SIZE}
-								total={entries.data.total}
-								onChange={setPage}
-							/>
+			) : entries.isPending ? (
+				<LoadingList />
+			) : list.length === 0 ? (
+				<EmptyState
+					icon={ScrollText}
+					title="Nothing found"
+					description={
+						filtered
+							? 'No entry matches these filters.'
+							: 'Nothing has been recorded here yet.'
+					}
+					action={
+						filtered && (
+							<Button
+								variant="outline"
+								onClick={() => {
+									setFilters(NO_FILTERS);
+									setPage(1);
+								}}
+							>
+								Clear filters
+							</Button>
 						)
 					}
-				>
-					{entries.isPending ? (
-						<SkeletonRows columns={7} />
-					) : entries.data.entries.length === 0 ? (
-						<tr>
-							<td colSpan={7} className="px-4 py-10 text-center text-sm text-subtle">
-								No entries match.
-							</td>
-						</tr>
-					) : (
-						entries.data.entries.map((entry) => (
-							<AuditRow key={entry.id} entry={entry} />
-						))
-					)}
-				</Table>
+				/>
+			) : (
+				<>
+					{groupByDay(list).map(({ day, entries: ofDay }) => (
+						<section key={day} className="mb-6">
+							<h2 className="mb-2 text-sm font-semibold text-muted">
+								{dayTitle(day)}
+							</h2>
+							<ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+								{ofDay.map((entry) => (
+									<AuditEntry
+										key={entry.id}
+										entry={entry}
+										onShowItem={showItem}
+									/>
+								))}
+							</ul>
+						</section>
+					))}
+
+					<Pagination
+						page={page}
+						pageSize={PAGE_SIZE}
+						total={entries.data.total}
+						onChange={(next) => {
+							setPage(next);
+							window.scrollTo({ top: 0, behavior: 'smooth' });
+						}}
+					/>
+				</>
 			)}
 		</>
 	);

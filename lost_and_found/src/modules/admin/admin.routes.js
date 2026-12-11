@@ -18,6 +18,7 @@ import { Router } from 'express';
 import { query } from '../../db/pool.js';
 import { requireAdmin, requireAuth } from '../../middleware/auth.js';
 import { getAiHealth } from '../ai/keyPool.js';
+import { tellStories } from '../audit/auditFacts.js';
 import { listLockers } from '../lockers/lockers.service.js';
 import { auditAdminRouter } from './audit.admin.routes.js';
 import { lockersAdminRouter } from './lockers.admin.routes.js';
@@ -63,19 +64,25 @@ adminRouter.get('/overview', async (req, res) => {
 
 	const recent = await query(
 		`
-		select id, at, actor_type, action, entity_type, entity_id, reason
+		select id, at, actor_type, actor_id, action, entity_type, entity_id, reason, details
 		from audit_log
 		order by id desc
 		limit 12
 		`,
 	);
 
+	const stories = await tellStories(recent.rows);
+
 	res.json({
 		counts: rows[0],
 		drafts: await pendingDraftCounts(),
 		lockers: await listLockers(),
 		ai: getAiHealth(),
-		recentActivity: recent.rows,
+		recentActivity: recent.rows.map(({ details, actor_id, ...row }, index) => {
+			const { text, pieces, label, tone } = stories[index];
+
+			return { ...row, story: { text, pieces, label, tone } };
+		}),
 	});
 });
 

@@ -5,6 +5,9 @@
 
 export const CAMPUS_TIMEZONE = 'Asia/Dhaka';
 
+/** Dhaka has no summer time, so this is always right. */
+export const CAMPUS_UTC_OFFSET = '+06:00';
+
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
 	day: 'numeric',
 	month: 'short',
@@ -50,6 +53,22 @@ export function formatDateTime(value) {
 	}
 
 	return dateTimeFormatter.format(new Date(value));
+}
+
+const timeFormatter = new Intl.DateTimeFormat('en-GB', {
+	hour: '2-digit',
+	minute: '2-digit',
+	timeZone: CAMPUS_TIMEZONE,
+});
+
+/** ISO timestamp → "17:05" (campus time) */
+export function formatTime(value) {
+	return value ? timeFormatter.format(new Date(value)) : '—';
+}
+
+/** ISO timestamp → "2026-11-13": the campus day it happened on */
+export function campusDate(value) {
+	return new Intl.DateTimeFormat('en-CA', { timeZone: CAMPUS_TIMEZONE }).format(new Date(value));
 }
 
 /** ISO timestamp → "5 minutes ago" / "in 2 hours" */

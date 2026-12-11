@@ -3,6 +3,7 @@
 #include "Buzzer.h"
 #include "Display.h"
 #include "Keys.h"
+#include "LockerSteps.h"
 #include "Lockers.h"
 #include "Log.h"
 #include "Shared.h"
@@ -12,9 +13,6 @@ Kiosk kiosk;
 
 // How long to wait for the network task before giving up on a code.
 static const uint32_t CHECK_TIMEOUT_MS = HTTP_TIMEOUT_MS * 2 + 2000;
-
-// Success messages stay a little longer — people are reading where to put the item.
-static const uint32_t SUCCESS_SHOW_MS = MESSAGE_SHOW_MS * 2;
 
 // While a door is past the warning time, beep this often.
 static const uint32_t WARNING_REPEAT_MS = 5000;
@@ -37,6 +35,7 @@ void Kiosk::update() {
 
 	handleVerifyResult();
 	handleCommands();
+	handleLockerSteps();
 
 	const uint32_t now = millis();
 
@@ -206,7 +205,6 @@ void Kiosk::handleVerifyResult() {
 		}
 	}
 
-	char line0[32];
 	char line1[32];
 
 	if (result.networkError) {
@@ -230,15 +228,9 @@ void Kiosk::handleVerifyResult() {
 
 		buzzer.play(Buzzer::Success);
 
-		const char *label = result.lockerLabel[0] ? result.lockerLabel : "?";
-
-		snprintf(line0, sizeof(line0), "Locker %s open", label);
-
-		if (strcmp(result.action, "collect") == 0) {
-			showMessage(SUCCESS_SHOW_MS, line0, "Take your item,", "close the door.", "Thank you!");
-		} else {
-			showMessage(SUCCESS_SHOW_MS, line0, "Put item inside,", "close the door.", "Thank you!");
-		}
+		// From here on the LCD follows the door and the item, see handleLockerSteps().
+		lockerSteps.start(result.slot, result.sessionId, result.action, result.lockerLabel);
+		screen = Screen::Idle;
 
 		return;
 	}
@@ -288,6 +280,8 @@ void Kiosk::handleCommands() {
 		ack.ok = lockers.unlock(command.slot, nullptr, ack.message, sizeof(ack.message));
 
 		if (ack.ok) {
+			lockerSteps.stop(command.slot);
+
 			char label[8];
 			char line0[32];
 
@@ -317,6 +311,29 @@ void Kiosk::handleCommands() {
 	}
 }
 
+/** A new step at an open locker: show it at once, unless someone is typing a code. */
+void Kiosk::handleLockerSteps() {
+	lockerSteps.update();
+
+	if (!lockerSteps.takeChanged()) {
+		return;
+	}
+
+	if (lockerSteps.step() == LockerSteps::Step::Done) {
+		buzzer.play(Buzzer::Success);
+	} else if (lockerSteps.step() == LockerSteps::Step::Failed) {
+		buzzer.play(Buzzer::Error);
+	}
+
+	if (screen == Screen::Message && lockerSteps.active()) {
+		screen = Screen::Idle;
+	}
+
+	if (screen == Screen::Idle) {
+		display.showPage(0);
+	}
+}
+
 // ─────────────────────────────────────────────────────────────
 //  Drawing
 // ─────────────────────────────────────────────────────────────
@@ -339,10 +356,11 @@ void Kiosk::draw() {
 	statusLine(status, sizeof(status));
 
 	// Keypad locked after too many wrong codes: countdown, over everything else
-	// (except a success message that is still showing).
+	// (except a message that is still showing, and the steps of a person at an open locker).
 	const uint32_t lockedFor = shared::status.kioskLockedForSeconds();
 
-	const bool locked = lockedFor > 0 && screen != Screen::Message && screen != Screen::Checking;
+	const bool guiding = screen == Screen::Idle && lockerSteps.active();
+	const bool locked = lockedFor > 0 && !guiding && screen != Screen::Message && screen != Screen::Checking;
 
 	if (screen != drawnScreen || locked != drawnLocked) {
 		drawnScreen = screen;
@@ -364,6 +382,14 @@ void Kiosk::draw() {
 
 	switch (screen) {
 		case Screen::Idle: {
+			if (guiding) {
+				char lines[SCREEN_LINES][LCD_COLUMNS + 1];
+				lockerSteps.screen(lines);
+
+				display.show(lines[0], lines[1], lines[2], lines[3]);
+				break;
+			}
+
 			char title[LCD_COLUMNS + 1];
 			Display::center(title, "SmartFind");
 
@@ -453,8 +479,9 @@ void Kiosk::beepForOpenDoors() {
 		lastWarningBeepAt = now;
 		buzzer.play(Buzzer::Warning);
 
-		// Show the warning too, unless someone is typing a code right now.
-		if (screen == Screen::Idle) {
+		// Show the warning too, unless someone is typing a code right now, or the LCD is
+		// already guiding the person at the locker.
+		if (screen == Screen::Idle && !lockerSteps.active()) {
 			char open[16];
 			char line1[32];
 

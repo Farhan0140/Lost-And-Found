@@ -50,6 +50,14 @@ export async function pickFreeLocker(client, { skip = 0 } = {}) {
 	return rows.length > skip ? rows[skip] : null;
 }
 
+/**
+ * The report whose item is certainly in this locker, or null. A reserved locker also has a
+ * `current_report_id`, but its item has not been put in yet.
+ */
+export function storedReportId(locker) {
+	return ['occupied', 'needs_emptying'].includes(locker.status) ? locker.current_report_id : null;
+}
+
 export async function reserveLocker(client, lockerId, reportId) {
 	await client.query(
 		`

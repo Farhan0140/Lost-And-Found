@@ -3,6 +3,7 @@
  *
  *   1. Press "Get my locker code" when you are AT the locker (the code lasts 30 min).
  *   2. Type the code on the kiosk → the door opens → put the item in → close the door.
+ *      Meanwhile the page shows the steps live (components/LockerActivity.jsx), not this code.
  *   3. The kiosk reports "stored" and this panel turns into "Safe in locker L3".
  *
  * All lockers busy → the server queues the finder (status awaiting_locker) and sends a
@@ -10,6 +11,7 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import clsx from 'clsx';
 import { DoorOpen, Hourglass, KeyRound, ListOrdered, RefreshCw, TriangleAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
@@ -22,6 +24,7 @@ import { Card } from '../../../components/ui/Card.jsx';
 import { Callout, Skeleton } from '../../../components/ui/Feedback.jsx';
 import { ConfirmDialog } from '../../../components/ui/Modal.jsx';
 import { api } from '../../../lib/api.js';
+import { isAtLocker, lockerMessage } from '../../../lib/lockerActivity.js';
 import { keys, usePublicLockers, useReportOtp, useRules } from '../../../lib/queries.js';
 
 const HOW_TO = [
@@ -79,6 +82,9 @@ export function DepositPanel({ report }) {
 	const code = hasActiveCode ? otp.data : null;
 	const queued = report.status === 'awaiting_locker';
 
+	const activity = report.lockerActivity;
+	const atLocker = isAtLocker(activity);
+
 	return (
 		<Card
 			title="Bring it to a locker"
@@ -87,7 +93,7 @@ export function DepositPanel({ report }) {
 		>
 			<div className="grid gap-6">
 				{/* ── the code / the button ── */}
-				<div className="flex min-w-0 flex-col justify-center">
+				<div className={clsx('flex min-w-0 flex-col justify-center', atLocker && 'hidden')}>
 					{hasActiveCode && otp.isPending ? (
 						<Skeleton className="mx-auto size-56 rounded-full" />
 					) : code ? (
@@ -189,13 +195,22 @@ export function DepositPanel({ report }) {
 				</div>
 
 				{/* ── 3D locker view + how-to ── */}
-				<div className="grid min-w-0 items-center gap-5 border-t border-line pt-6 sm:grid-cols-2">
+				<div
+					className={clsx(
+						'grid min-w-0 items-center gap-5 sm:grid-cols-2',
+						!atLocker && 'border-t border-line pt-6',
+					)}
+				>
 					<LockerScene
 						lockers={lockers}
-						highlight={code?.lockerLabel}
+						highlight={atLocker ? activity.lockerLabel : code?.lockerLabel}
 						className="h-64 sm:h-72"
 						kioskMessage={
-							code ? [`LOCKER ${code.lockerLabel}`, 'ENTER CODE'] : undefined
+							atLocker
+								? lockerMessage(activity)?.lcd
+								: code
+									? [`LOCKER ${code.lockerLabel}`, 'ENTER CODE']
+									: undefined
 						}
 					/>
 

@@ -213,8 +213,9 @@ function TopBar({ links, right }) {
 
 	return (
 		<header className="glass sticky top-0 z-30 border-b border-line">
-			<div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-				<Logo />
+			<div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+				{/* the smallest phones (320 px) only have room for the mark */}
+				<Logo className="max-[359px]:[&>span:last-child]:hidden" />
 
 				<nav className="ml-4 hidden items-center gap-1 md:flex">
 					{links.map((link) => (
@@ -315,7 +316,7 @@ export function PublicLayout() {
 								to="/login"
 								variant="ghost"
 								size="sm"
-								className="hidden sm:inline-flex"
+								className="max-sm:hidden"
 							>
 								Log in
 							</Button>
@@ -357,7 +358,7 @@ export function AppLayout() {
 								to="/reports/new"
 								size="sm"
 								icon={Plus}
-								className="mx-1 hidden sm:inline-flex"
+								className="mx-1 max-sm:hidden"
 							>
 								New report
 							</Button>

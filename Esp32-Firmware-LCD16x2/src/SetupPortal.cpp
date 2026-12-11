@@ -130,7 +130,6 @@ namespace setupPortal {
 		<thead><tr><th>Slot</th><th>Door</th><th>Item</th><th>Bolt</th><th>Test</th></tr></thead>
 		<tbody id="lockers"><tr><td colspan="5">Loading…</td></tr></tbody>
 	</table>
-	<p class="lead" id="driver"></p>
 
 	<h2>Finish</h2>
 	<form method="post" action="/restart" class="row">
@@ -280,10 +279,6 @@ namespace setupPortal {
 				row.appendChild(actions);
 				body.appendChild(row);
 			}
-
-			document.getElementById('driver').textContent = data.servoDriver
-				? 'Servo driver (PCA9685) found.'
-				: 'Servo driver (PCA9685) NOT found — check its wiring (SDA 21, SCL 22, address 0x40).';
 		} catch (error) {
 			// The kiosk is probably restarting.
 		}
@@ -570,9 +565,7 @@ namespace setupPortal {
 	}
 
 	static void handleSensors() {
-		String json = "{\"servoDriver\":";
-		json += lockers.servoDriverFound() ? "true" : "false";
-		json += ",\"lockers\":[";
+		String json = "{\"lockers\":[";
 
 		for (uint8_t slot = 1; slot <= LOCKER_COUNT; slot++) {
 			char label[8];
@@ -677,9 +670,6 @@ namespace setupPortal {
 			lockers.update();
 			buzzer.update();
 			display.update();
-
-			// Blink the status LED fast while in setup mode.
-			digitalWrite(STATUS_LED_PIN, (millis() / 150) % 2);
 
 			delay(2);
 		}

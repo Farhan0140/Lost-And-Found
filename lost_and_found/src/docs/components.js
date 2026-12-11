@@ -363,6 +363,7 @@ export const schemas = {
 			}),
 			locker: nullable(looseObject('Reserved / used locker')),
 			activeOtp: nullableRef('OtpOverview'),
+			lockerActivity: nullableRef('LockerActivity'),
 			deposit: {
 				type: 'object',
 				description: 'Finder only',
@@ -379,6 +380,37 @@ export const schemas = {
 			submittedAt: nullable(dateTime('Submitted')),
 			createdAt: dateTime('Created'),
 			updatedAt: dateTime('Last change'),
+		},
+	},
+
+	LockerActivity: {
+		type: 'object',
+		description:
+			'What is happening at the locker right now. Only for the person whose code opened it; null when nothing happens.',
+		properties: {
+			id: uuid('Locker session ID'),
+			action: string('What the code was for', { enum: ['deposit', 'collect'] }),
+			stage: string('Where they are', {
+				enum: [
+					'unlocked',
+					'door_open',
+					'item_moved',
+					'door_warning',
+					'checking',
+					'done',
+					'failed',
+				],
+			}),
+			live: boolean(
+				'true = the locker is still open; false = finished (shown for 2 minutes)',
+			),
+			lockerLabel: string('e.g. L1'),
+			doorClosed: nullable(boolean('Door switch')),
+			itemMoved: boolean('Deposit: the item is inside. Collect: the item is out.'),
+			result: nullable(string('How it ended, e.g. stored, no_item_detected')),
+			kioskOnline: boolean('false = the kiosk lost its connection, so the stage may be old'),
+			startedAt: dateTime('Code accepted at the kiosk'),
+			finishedAt: nullable(dateTime('Finished')),
 		},
 	},
 
@@ -485,6 +517,7 @@ export const schemas = {
 			collectGenerationLimit: integer('Max collection codes (5)'),
 			canGetOtp: boolean('true = show the "Get collection OTP" button'),
 			otpWarning: string('Text to show next to the button'),
+			lockerActivity: nullableRef('LockerActivity'),
 		},
 	},
 
@@ -661,6 +694,49 @@ export const schemas = {
 			hash: string('SHA-256 of this entry + prev_hash'),
 			actor_student_id: nullable(string('Student ID of the acting user / admin')),
 			actor_name: nullable(string('Name of the acting user / admin')),
+			story: ref('AuditStory'),
+		},
+	},
+
+	AuditStory: {
+		type: 'object',
+		description:
+			'The entry in plain words. Made when the log is read: it is not part of the hashed record.',
+		properties: {
+			group: string('Stage', {
+				enum: [
+					'lost',
+					'found',
+					'stored',
+					'matched',
+					'claimed',
+					'returned',
+					'problem',
+					'other',
+				],
+			}),
+			label: string('Short badge, e.g. "Put in locker"'),
+			tone: string('Badge colour'),
+			text: string('What happened, as one sentence'),
+			pieces: {
+				type: 'array',
+				description: 'The same sentence in parts; `strong` parts are shown in bold',
+				items: looseObject('{ text, strong }'),
+			},
+			note: nullable(string('What it does NOT mean yet, or what confirmed it')),
+			people: {
+				type: 'array',
+				description: 'Who did it, found it, owns it and received it',
+				items: looseObject('{ role, name, studentId, hint, missing }'),
+			},
+			extra: { type: 'array', items: looseObject('{ label, value }') },
+			locker: nullable(string('Locker label')),
+			item: nullable(looseObject('{ reportId, kind, name, status }')),
+			journey: {
+				type: 'array',
+				description: 'Where the item is NOW (not at the time of the entry)',
+				items: looseObject('{ key, label, state: done|waiting|stopped, at, text }'),
+			},
 		},
 	},
 };

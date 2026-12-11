@@ -48,6 +48,9 @@ public:
 	/** Call often: refreshes the screen, and reconnects an LCD that stopped answering. */
 	void update();
 
+	/** Repairs the screen with the next update(), not only every LCD_REFRESH_MS. */
+	void refreshSoon();
+
 	/** Writes a centred copy of `text` into `out` (LCD_COLUMNS + 1 bytes). */
 	static void center(char *out, const char *text);
 

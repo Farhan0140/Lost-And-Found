@@ -7,6 +7,9 @@
  * Keys:  0–9 type the code,  * deletes the last digit,  # sends the 6-digit code,
  *        A shows lines 1–2 of the screen,  B shows lines 3–4.
  *
+ * While a locker is open, IDLE shows the step the person is at instead (LockerSteps.h):
+ * "Item detected! Close the door", and so on.
+ *
  * Every new screen starts at lines 1–2, so a result or a typed digit is never hidden.
  *
  * Also executes staff commands from the server (force_open, servo_test, servo_angles) and
@@ -56,6 +59,7 @@ private:
 	void submitCode();
 	void handleVerifyResult();
 	void handleCommands();
+	void handleLockerSteps();
 
 	void showMessage(uint32_t forMs, const char *line0, const char *line1, const char *line2, const char *line3);
 	void draw();

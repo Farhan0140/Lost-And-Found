@@ -13,6 +13,7 @@ import { logger } from '../../lib/logger.js';
 import { audit } from '../audit/audit.service.js';
 import { publishChange } from '../live/live.hub.js';
 import { handleDoorSettled } from '../lockers/custody.service.js';
+import { finishedSessions, usersAtLockers } from '../lockers/lockerActivity.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
 import {
 	clearWrongCodes,
@@ -106,6 +107,9 @@ export async function verifyKioskCode(deviceId, code) {
 	if (result.ok) {
 		clearWrongCodes(deviceId);
 
+		// The student's page changes from "type this code" to "the locker is open".
+		await publishToUsers(deviceId, [result.slot]);
+
 		logger.device(`${deviceId}: code accepted → open ${result.lockerLabel} (${result.action})`);
 
 		return result;
@@ -162,15 +166,18 @@ export async function verifyKioskCode(deviceId, code) {
  * Event types:
  *   boot                    { lockers: [{ slot, doorClosed, itemPresent }] }
  *   unlocked / locked       servo moved
+ *   unlocked_at_start       the bolt was unlocked before a restart, and still is
  *   door_opened             contact switch released
  *   door_closed             contact switch pressed (raw)
  *   item_detected / item_removed   raw IR changes (informational)
  *   door_closed_settled     { itemPresent } — IR stable for `settleMs` (1 s) after the door closed
+ *   door_warning            the kiosk started to warn about an open door
  *   door_open_too_long      { seconds }
  *   servo_angles            { lockedAngle, unlockedAngle } saved in the ESP32's flash
  *   error                   { message }
  *
- * Returns the list of `seq` numbers the device may delete from its queue.
+ * Returns { acked, sessions }: the `seq` numbers the device may delete from its queue, and how
+ * the locker sessions in these events ended (also for a re-sent event: its first answer was lost).
  */
 export async function receiveEvents(deviceId, bootId, events) {
 	const acked = [];
@@ -216,9 +223,39 @@ export async function receiveEvents(deviceId, bootId, events) {
 	// (Deposits / collections also notify the student, which refreshes their report page.)
 	if (applied > 0) {
 		publishChange({ everyone: ['lockers'], admins: ['admin'] });
+
+		await publishToUsers(
+			deviceId,
+			events.map((event) => event.slot),
+		);
 	}
 
-	return acked;
+	const settled = events.filter(
+		(event) => event.type === 'door_closed_settled' && event.sessionId,
+	);
+
+	const sessions = await finishedSessions(
+		deviceId,
+		settled.map((event) => event.sessionId),
+	);
+
+	return { acked, sessions };
+}
+
+/**
+ * The students at these lockers: their page shows the door and the item live.
+ * Never throws: a page that refreshes late must not stop a locker from opening.
+ */
+async function publishToUsers(deviceId, slots) {
+	const known = [...new Set(slots.filter(Boolean))];
+
+	try {
+		for (const userId of await usersAtLockers(deviceId, known)) {
+			publishChange({ users: { [userId]: ['reports', 'matches'] } });
+		}
+	} catch (error) {
+		logger.warn('device', `${deviceId}: could not refresh student pages: ${error.message}`);
+	}
 }
 
 async function applyEvent(deviceId, event) {
@@ -236,6 +273,10 @@ async function applyEvent(deviceId, event) {
 		case 'locked':
 			updateSensors(deviceId, slot, { servoLocked: event.type === 'locked' });
 			await saveSensorColumns(deviceId, slot, { servo_locked: event.type === 'locked' });
+			break;
+
+		case 'unlocked_at_start':
+			await handleUnlockedAtStart(deviceId, slot);
 			break;
 
 		case 'door_opened':
@@ -271,6 +312,10 @@ async function applyEvent(deviceId, event) {
 			await handleDoorSettled(deviceId, slot, Boolean(data.itemPresent));
 			break;
 
+		case 'door_warning':
+			// Only shown to the student (lockerActivity.js); staff hear about door_open_too_long.
+			break;
+
 		case 'door_open_too_long':
 			await markOpenUnresolved(deviceId, slot, data.seconds);
 			break;
@@ -302,8 +347,8 @@ async function saveSensorColumns(deviceId, slot, columns) {
 }
 
 /**
- * Power loss mid-open (corner case 9): the device boots LOCKED (if the door is closed)
- * and reports what its sensors see; we reconcile any session left open.
+ * Power loss mid-open (corner case 9): the device boots without moving any bolt and reports
+ * what its sensors see; we reconcile any session left open.
  */
 async function handleBoot(deviceId, data) {
 	logger.device(`${deviceId} booted`, { firmware: data.firmware });
@@ -334,6 +379,37 @@ async function handleBoot(deviceId, data) {
 			await handleDoorSettled(deviceId, reading.slot, Boolean(reading.itemPresent));
 		}
 	}
+}
+
+/**
+ * A restart never moves a bolt, so a locker that was open when the kiosk restarted is still
+ * unlocked: staff have to lock it. (Firmware 1.4.0 and newer.)
+ */
+async function handleUnlockedAtStart(deviceId, slot) {
+	updateSensors(deviceId, slot, { servoLocked: false });
+
+	const { rows } = await query(
+		`
+		update lockers
+		set servo_locked = false, sensors_updated_at = now()
+		where device_id = $1 and slot = $2
+		returning label
+		`,
+		[deviceId, slot],
+	);
+
+	if (rows.length === 0) {
+		return;
+	}
+
+	await notifyAdmins(null, {
+		type: 'locker_unlocked',
+		title: `Locker ${rows[0].label} is unlocked`,
+		body: 'The kiosk restarted while this locker was open and left it as it was. To lock it, open and close its door, or press "Force open": it locks again after 20 seconds.',
+		link: '/admin/lockers',
+	});
+
+	logger.warn('device', `${rows[0].label}: unlocked since the kiosk restarted`);
 }
 
 /** Door open > 60 s (corner case 8). Also detected by the sweeper from sensor columns. */
@@ -416,6 +492,11 @@ export async function receiveHeartbeat(deviceId, heartbeat) {
 
 	if (anyChanged) {
 		publishChange({ everyone: ['lockers'], admins: ['admin'] });
+
+		await publishToUsers(
+			deviceId,
+			(heartbeat.lockers ?? []).map((reading) => reading.slot),
+		);
 	}
 }
 

@@ -10,6 +10,7 @@
  *   verifyResults    network → hardware   what the server said about that code
  *   commands         network → hardware   admin commands from /poll (force_open, servo_test, servo_angles)
  *   commandAcks      hardware → network   "done" / "failed" for a command
+ *   sessionResults   network → hardware   how a deposit / collection ended, decided by the server
  *   events           hardware → network   door / servo / sensor events to report
  *   status           both                 link state, timings, locker labels, sensor snapshot
  *
@@ -58,6 +59,11 @@ struct CommandAck {
 	char id[40];
 	bool ok;
 	char message[64];
+};
+
+struct SessionResult {
+	char sessionId[40];
+	bool ok;                        // true = item stored / collected
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -171,6 +177,7 @@ namespace shared {
 	extern QueueHandle_t verifyResults;    // VerifyResult
 	extern QueueHandle_t commands;         // DeviceCommand
 	extern QueueHandle_t commandAcks;      // CommandAck
+	extern QueueHandle_t sessionResults;   // SessionResult
 
 	extern EventQueue events;
 	extern SharedStatus status;

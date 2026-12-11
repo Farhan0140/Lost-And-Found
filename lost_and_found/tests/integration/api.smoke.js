@@ -443,6 +443,34 @@ describe('backend smoke test', () => {
 		assert.equal(student.status, 403);
 	});
 
+	test('a locker left unlocked by a kiosk restart is reported to staff', async () => {
+		const sent = await sendEvents([
+			{
+				seq: nextSeq++,
+				type: 'boot',
+				data: { lockers: [{ slot: 1, doorClosed: true, itemPresent: false }] },
+			},
+			{ seq: nextSeq++, type: 'unlocked_at_start', slot: 1 },
+		]);
+
+		assert.equal(sent.data.acked.length, 2, JSON.stringify(sent.data));
+
+		const lockers = await call('GET', '/admin/lockers', { token: adminToken });
+		const l1 = lockers.data.lockers.find((locker) => locker.label === 'L1');
+
+		assert.equal(l1.servoLocked, false);
+
+		const { data } = await call('GET', '/notifications', { token: adminToken });
+
+		assert.ok(
+			data.notifications.some((item) => item.title === 'Locker L1 is unlocked'),
+			JSON.stringify(data),
+		);
+
+		// Put the bolt back the way it was.
+		await sendEvents([{ seq: nextSeq++, type: 'locked', slot: 1 }]);
+	});
+
 	describe('live updates', () => {
 		let anonymous = null;
 		let admin = null;

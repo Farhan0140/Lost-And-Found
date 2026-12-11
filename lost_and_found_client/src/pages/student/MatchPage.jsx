@@ -27,6 +27,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
+import { LockerActivity } from '../../components/LockerActivity.jsx';
 import { LockerScene } from '../../components/LockerScene.jsx';
 import { OtpDisplay } from '../../components/OtpDisplay.jsx';
 import { Badge } from '../../components/ui/Badge.jsx';
@@ -44,6 +45,7 @@ import { ConfirmDialog } from '../../components/ui/Modal.jsx';
 import { api, ApiError } from '../../lib/api.js';
 import { formatCountdown, formatDateTime, humanize } from '../../lib/format.js';
 import { useCountdown, usePageTitle } from '../../lib/hooks.js';
+import { isAtLocker, lockerMessage } from '../../lib/lockerActivity.js';
 import { keys, useMatch, useMatchOtp, usePublicLockers, useRules } from '../../lib/queries.js';
 import { BAND, FLAG, matchStatus } from '../../lib/statuses.js';
 
@@ -57,6 +59,7 @@ const FLAG_STYLE = {
 
 function pollFor(match) {
 	if (!match) return false;
+	if (match.lockerActivity?.live) return 2_000; // the locker is open: follow the door and the item
 	if (match.status === 'otp_issued') return 5_000;
 	if (['review', 'auto_matched', 'approved'].includes(match.status)) return 20_000;
 
@@ -184,10 +187,14 @@ function CollectPanel({ match }) {
 
 	const code = otp.data;
 
+	// The code was typed: the steps at the locker are shown above this card.
+	const activity = match.lockerActivity;
+	const atLocker = isAtLocker(activity);
+
 	return (
 		<Card title="Collect your item" icon={KeyRound} description={`Codes left: ${left}`}>
 			<div className="grid gap-6">
-				<div className="flex min-w-0 flex-col justify-center">
+				<div className={clsx('flex min-w-0 flex-col justify-center', atLocker && 'hidden')}>
 					{otp.isPending && otp.fetchStatus !== 'idle' ? (
 						<Skeleton className="mx-auto size-56 rounded-full" />
 					) : code ? (
@@ -245,9 +252,15 @@ function CollectPanel({ match }) {
 
 				<LockerScene
 					lockers={lockers}
-					highlight={code?.lockerLabel}
-					className="h-64 border-t border-line pt-6 sm:h-72"
-					kioskMessage={code ? [`LOCKER ${code.lockerLabel}`, 'ENTER CODE'] : undefined}
+					highlight={atLocker ? activity.lockerLabel : code?.lockerLabel}
+					className={clsx('h-64 sm:h-72', !atLocker && 'border-t border-line pt-6')}
+					kioskMessage={
+						atLocker
+							? lockerMessage(activity)?.lcd
+							: code
+								? [`LOCKER ${code.lockerLabel}`, 'ENTER CODE']
+								: undefined
+					}
 				/>
 			</div>
 
@@ -357,6 +370,7 @@ export function MatchPage() {
 
 			<div className="grid gap-6 lg:grid-cols-3">
 				<div className="space-y-6 lg:col-span-2">
+					<LockerActivity activity={data.lockerActivity} />
 					{isOwnerView && live && <CollectPanel match={data} />}
 
 					{isOwnerView && (

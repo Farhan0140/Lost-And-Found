@@ -2,6 +2,7 @@
 
 #include <Wire.h>
 
+#include "I2cBus.h"
 #include "Log.h"
 
 Display display;
@@ -29,18 +30,12 @@ static const uint8_t ROW_START[LCD_ROWS] = {0x00, 0x40};
 //  Finding and starting the LCD
 // ─────────────────────────────────────────────────────────────
 
-static bool i2cDevicePresent(uint8_t address) {
-	Wire.beginTransmission(address);
-
-	return Wire.endTransmission() == 0;
-}
-
 /** The two usual addresses first, then every other one a PCF8574 / PCF8574A can have. */
 bool Display::find() {
 	static const uint8_t USUAL[] = {0x27, 0x3F};
 
 	for (const uint8_t candidate : USUAL) {
-		if (i2cDevicePresent(candidate)) {
+		if (i2cBus::present(candidate)) {
 			address = candidate;
 			return true;
 		}
@@ -49,7 +44,12 @@ bool Display::find() {
 	for (uint8_t candidate = 0x20; candidate <= 0x3F; candidate++) {
 		const bool possible = candidate <= 0x27 || candidate >= 0x38;
 
-		if (possible && i2cDevicePresent(candidate)) {
+		// Every try on a blocked bus costs 50 ms, and the keypad would feel it.
+		if (!i2cBus::working()) {
+			return false;
+		}
+
+		if (possible && i2cBus::present(candidate)) {
 			address = candidate;
 			return true;
 		}
@@ -204,6 +204,10 @@ void Display::update() {
 	drawDirtyLines();
 }
 
+void Display::refreshSoon() {
+	lastRefreshAt = millis() - LCD_REFRESH_MS;
+}
+
 void Display::drawDirtyLines() {
 	if (!connected) {
 		return;
@@ -314,7 +318,7 @@ bool Display::sendBytes(bool isText, const uint8_t *bytes, size_t count) {
 		Wire.write(static_cast<uint8_t>(low | control));
 	}
 
-	return Wire.endTransmission() == 0;
+	return i2cBus::finish();
 }
 
 /** Half a byte: only for synchronise(). */
@@ -326,5 +330,5 @@ bool Display::sendNibble(uint8_t nibble) {
 	Wire.write(static_cast<uint8_t>(value | BIT_ENABLE));
 	Wire.write(value);
 
-	return Wire.endTransmission() == 0;
+	return i2cBus::finish();
 }

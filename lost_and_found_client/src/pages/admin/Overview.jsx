@@ -30,6 +30,7 @@ import { PageHeader } from '../../components/ui/Layout.jsx';
 import { humanize, timeAgo } from '../../lib/format.js';
 import { usePageTitle } from '../../lib/hooks.js';
 import { useAdmin } from '../../lib/queries.js';
+import { AuditSentence } from './AuditEntry.jsx';
 import { StatCard } from './shared.jsx';
 
 const KEY_TONE = { ready: 'ok', resting: 'warn', disabled: 'bad' };
@@ -234,16 +235,12 @@ export function AdminOverview() {
 											: 'bg-brand',
 								)}
 							/>
-							<p className="text-sm text-ink">
-								<span className="font-mono text-xs text-brand">{entry.action}</span>
-								<span className="text-muted">
-									{' '}
-									· {entry.entity_type}{' '}
-									{entry.entity_id ? String(entry.entity_id).slice(0, 8) : ''}
-								</span>
-							</p>
+							<AuditSentence
+								pieces={entry.story.pieces}
+								className="block text-sm text-muted [overflow-wrap:anywhere]"
+							/>
 							<p className="text-xs text-subtle">
-								{humanize(entry.actor_type)} · {timeAgo(entry.at)}
+								{entry.story.label} · {timeAgo(entry.at)}
 								{entry.reason ? ` · “${entry.reason}”` : ''}
 							</p>
 						</motion.li>

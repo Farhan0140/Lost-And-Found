@@ -358,7 +358,11 @@ async function finishForceOpen(client, locker, session, itemPresent) {
 		action: 'custody.force_open_closed',
 		entityType: 'locker',
 		entityId: locker.id,
-		details: { locker: locker.label, itemPresent },
+		details: {
+			locker: locker.label,
+			itemPresent,
+			reportId: holdsItem ? locker.current_report_id : null,
+		},
 	});
 }
 
@@ -375,7 +379,7 @@ async function settleWithoutSession(client, locker, itemPresent) {
 			action: 'locker.unresolved_closed_with_item',
 			entityType: 'locker',
 			entityId: locker.id,
-			details: { locker: locker.label },
+			details: { locker: locker.label, reportId: locker.current_report_id },
 		});
 	}
 }

@@ -26,8 +26,7 @@ PlatformIO, Arduino core 2.0.17 (`espressif32@6.12.0`). All library versions are
 | --- | --- |
 | ESP32 DevKit V1 (30-pin) | |
 | LCD 16×2 + I²C backpack | address found automatically (usually 0x27 or 0x3F) |
-| PCA9685 16-channel servo driver | address 0x40, channels 0–1 = lockers 1–2 |
-| 2 × SG90 servo | slide the bolt |
+| 2 × SG90 servo | slide the bolt; wired straight to the ESP32, no servo driver board |
 | 2 × door switch (reed or micro switch) | closed door → pin connected to GND |
 | 2 × item switch (push button or lever micro switch) | on the locker floor; an item pressing it → pin connected to GND |
 | 4×4 membrane keypad | A and B turn the LCD page; C and D are not used |
@@ -41,21 +40,31 @@ All of it lives in [`include/config.h`](include/config.h). Change it there if yo
 
 | Signal | GPIO |
 | --- | --- |
-| I²C SDA / SCL (LCD + PCA9685) | 21 / 22 |
+| I²C SDA / SCL (LCD) | 21 / 22 |
 | Keypad rows 1–4 | 32, 33, 25, 26 |
 | Keypad columns 1–4 | 27, 14, 13, 18 (column 4 is the A–D keys: **D18**) |
 | Door switches L1, L2 | 4, 16 = **D4, RX2** (to GND, internal pull-up) |
 | Item switches L1, L2 | 5, 15 = **D5, D15** (to GND, internal pull-up) |
 | Buzzer | 19 |
 | Setup button | 23 (to GND, internal pull-up) |
-| Status LED | 2 (onboard) |
-| Servos L1, L2 | PCA9685 channels 0, 1 |
+| Servo signals L1, L2 | 17, 2 = **TX2, D2** |
 
-**Ground:** connect the servo supply's GND, the PCA9685 GND and the ESP32 GND together.
-The PCA9685's `V+` terminal gets the separate 5 V; its `VCC` pin gets 3.3 V from the ESP32.
+**Servos:**
+
+| Servo wire | Goes to |
+| --- | --- |
+| orange / yellow (signal) | L1 → **TX2**, L2 → **D2** |
+| red (+) | **+5 V of the separate supply**, not the ESP32 |
+| brown / black (−) | GND of the separate supply, **and** that GND to an ESP32 GND pin |
+
+Without the shared GND the servos twitch or do not move. A 470–1000 µF capacitor across the servo supply's + and − keeps the LCD from showing garbage when a servo starts.
+The onboard blue LED is on D2 as well: it flickers when servo L2 moves.
+
+**Recommended:** a 10 kΩ resistor from each signal wire (TX2, D2) to GND. While the ESP32 restarts, its pins are not driven for a moment, and the resistor keeps noise on the wire from reaching the servo.
+Give the servos and the ESP32 separate supplies, so that restarting the ESP32 does not switch the servos off and on: many SG90s twitch by themselves when they get power, and no program can prevent that.
 
 **Board labels:** on a 30-pin DevKit, GPIO 16 is printed **RX2**, 17 **TX2**, 36 **VP** and 39 **VN**. The rest are printed `D<number>`.
-Still free: **TX2, VP, VN, D34, D35** (all but TX2 are input-only, without a pull-up). Don't use **RX0 / TX0**: they are the USB serial port, and anything on them breaks uploading and the serial log.
+Still free: **VP, VN, D34, D35** (input-only, without a pull-up). Leave **D12** empty: the ESP32 may not start if something holds it HIGH. Don't use **RX0 / TX0**: they are the USB serial port, and anything on them breaks uploading and the serial log.
 
 **Item switches:** one leg to the pin, the other to GND. Not pressed = HIGH = empty; pressed = LOW = item inside.
 
@@ -127,13 +136,22 @@ Online
 
 - **0–9** type the code, **\*** deletes the last digit, **#** sends it.
 - Typed digits are cleared after 30 s without a key.
-- Deposit code: `Locker A2 open / Put item inside, / close the door. / Thank you!`
-- Collection code: `Locker A2 open / Take your item, / close the door. / Thank you!`
+- After a correct code the LCD guides the person step by step, and the website shows the same steps at the same time:
+
+  | Step | Found item (deposit) | Lost item (collect) |
+  | --- | --- | --- |
+  | code accepted | `Locker L1 open` / `Put item inside,` | `Locker L1 open` / `Take your item,` |
+  | door open | `Put item inside` / `Locker L1` | `Take your item` / `Locker L1` |
+  | item put in / taken out | `Item detected!` / `Close the door` | `Item taken!` / `Close the door` |
+  | door open for 45 s | `Close door fully` / `Open: L1` | the same |
+  | door closed | `Door closed` / `Checking item...` | the same |
+  | confirmed by the server | `Item stored!` / `Locker L1 locked` | `Item collected!` / `Thank you!` |
+  | not confirmed | `No item found!` / `Get a new code` | `Item still there` / `Get a new code` |
+
+  The confirmation is the **server's** decision, never only the switches. If the server does not answer within 15 s: `Door closed` / `No server answer`.
 - A wrong code shows the tries left. Too many wrong codes lock the keypad, with a countdown (the server decides how long).
 - The status (press **B**, bottom line) shows `Online`, open doors (`Open: A2`), or a problem (`! No Wi-Fi`, `! Server offline`, `! Not allowed`).
 - A door left open beeps every 5 s after 45 s. After 60 s the server marks it `open_unresolved` for staff.
-
-Status LED: **on** = online · **slow blink** = connecting / no Wi-Fi · **double blink** = server offline or kiosk not allowed · **fast blink** = setup mode.
 
 ---
 
@@ -165,8 +183,17 @@ The firmware does **not** decide whether a deposit worked. It reports whether th
 The 1 s counts from the moment the door closed, so it overlaps the 0.8 s before the bolt moves: the website shows "Item stored" about 1–1.5 s after the door shuts.
 The server decides: item present after a deposit → stored. Empty after a collection → collected. Anything else → the session fails and staff are told.
 
-**Power cut:** after a restart, every closed door is locked straight away. An open door keeps its bolt out of the way and locks as soon as the door is closed.
+**Restart / power cut:** no bolt moves. The kiosk remembers in flash whether each bolt was locked or unlocked, and goes on from there:
+
+| Before the restart | After the restart |
+| --- | --- |
+| locked | stays locked, whatever the door switch says |
+| unlocked | stays unlocked, with no 20 s timer. Staff get a notice on the website. It locks when its door is opened and closed, or 20 s after a new code or **Force open**. A locker in maintenance or without an item can also be locked with **Servo setup → Off** |
+
+Commands that were sent before the restart are refused instead of carried out late.
 A `boot` event with all sensor readings lets the server close any session that was open.
+
+**What moves a bolt:** a code the server accepted, a staff command from the website, and the buttons in the setup portal. An opening also includes locking again: when the door is closed, or after 20 s if it was never opened (60 s for a servo test). Nothing else does.
 
 Events are numbered per boot (`bootId` + `seq`). The server ignores repeats, so re-sending after a timeout is safe.
 Up to 48 events wait in RAM while the server is unreachable. If more pile up, the oldest are dropped.
@@ -177,10 +204,14 @@ Up to 48 events wait in RAM while the server is unreachable. If more pile up, th
 | --- | --- |
 | `include/config.h` | pins, servo angles, timings, sensor polarity |
 | `include/root_ca.h` | trusted root certificates (generated) |
-| `src/main.cpp` | start-up, setup button, status LED |
+| `src/main.cpp` | start-up, setup button |
 | `src/Lockers.*` | sensors, debouncing, servos, the per-locker state machine |
+| `src/LockerSteps.*` | the step-by-step messages while a locker is open |
 | `src/Kiosk.*` | LCD screens, typed codes, buzzer, staff commands |
+| `src/I2cBus.*` | the LCD's bus; frees it when it is blocked |
+| `src/Servos.*` | servo signals, straight from ESP32 pins |
 | `src/ServoAngles.*` | servo angles of each locker, saved in flash / NVS |
+| `src/BoltMemory.*` | whether each bolt is locked or unlocked, saved in flash / NVS |
 | `src/Keys.*` | 4×4 keypad, A / B page keys |
 | `src/NetworkTask.*` | Wi-Fi, NTP, all server requests |
 | `src/ApiClient.*` | HTTPS + JSON + device headers |
@@ -233,7 +264,10 @@ The network must allow NTP (UDP 123) to `pool.ntp.org`, `time.google.com` or `ti
 | `LCD  no LCD found` | SDA/SCL swapped, or no 5 V on the backpack |
 | `LCD  the LCD at 0x27 stopped answering` | loose SDA/SCL/GND/5 V wire, or the servos pull the supply down; the kiosk reconnects by itself |
 | LCD is lit but empty, or shows solid blocks | contrast: turn the blue potentiometer on the backpack |
-| `LOCKER  PCA9685 NOT found` | servo driver wiring; also reported to the server as an `error` event |
+| servos twitch or do not move | servo supply GND not connected to the ESP32 GND, or signal wire on the wrong pin (L1 = TX2, L2 = D2) |
+| the kiosk restarts when a bolt moves | the servos take their power from the ESP32: give them their own 5 V supply (≥ 2 A) |
+| `I2C  found 0x27: LCD` | the LCD was found at start-up |
+| `I2C  bus was blocked` | a chip held SDA or SCL down; `STILL BLOCKED` = short circuit, or a missing GND wire |
 | `NET  hello failed: not authorized (INVALID_DEVICE_CREDENTIALS…)` | wrong secret: rotate it in the admin panel, re-enter it in the portal |
 | `NET  hello failed: not authorized (DEVICE_NOT_REGISTERED…)` | device ID not created on this server |
 | `NET  hello failed: network error (connection refused)` | wrong URL / port, or the server is asleep (Render free tier: the first request can take ~50 s) |

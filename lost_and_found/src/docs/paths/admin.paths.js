@@ -993,7 +993,7 @@ const auditPaths = {
 			tag: 'Admin · Audit',
 			summary: 'Audit log entries, newest first, filterable',
 			description:
-				'Append-only: the database blocks UPDATE / DELETE / TRUNCATE. Each entry stores the hash of the previous one.',
+				'Append-only: the database blocks UPDATE / DELETE / TRUNCATE. Each entry stores the hash of the previous one. `story` tells the entry in plain words. Filter by stage (`group`), by `search` (name, student ID, kind of item, locker …) or by `itemId` (a report ID: everything that happened to that item).',
 			auth: 'admin',
 			query: auditListSchema,
 			ok: { schema: paged('entries', ref('AuditEntry')), example: examples.auditEntries },

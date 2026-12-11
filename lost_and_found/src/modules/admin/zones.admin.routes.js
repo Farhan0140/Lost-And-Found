@@ -116,6 +116,7 @@ zonesAdminRouter.delete('/:id', validateBody(reasonBody), async (req, res) => {
 	const id = intParam(req, 'id', 'Zone');
 
 	const used = await query('select count(*) as count from reports where zone_id = $1', [id]);
+	const zone = await query('select name from campus_zones where id = $1', [id]);
 
 	if (used.rows[0].count > 0) {
 		await query('update campus_zones set is_active = false where id = $1', [id]);
@@ -133,6 +134,7 @@ zonesAdminRouter.delete('/:id', validateBody(reasonBody), async (req, res) => {
 		entityType: 'zone',
 		entityId: id,
 		reason: req.body.reason,
+		details: { name: zone.rows[0]?.name },
 	});
 
 	res.json({
