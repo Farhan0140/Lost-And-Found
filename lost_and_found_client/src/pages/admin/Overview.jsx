@@ -188,7 +188,7 @@ export function AdminOverview() {
 				))}
 			</div>
 
-			<div className="mt-6 grid gap-6 xl:grid-cols-3">
+			<div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
 				<Card
 					className="xl:col-span-2"
 					title="Lockers"

@@ -123,7 +123,7 @@ function StudentModal({ open, student, onClose }) {
 				</>
 			}
 		>
-			<div className="grid gap-4 sm:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field label="Student ID" required error={errors.studentId}>
 					<Input
 						value={form.studentId}
@@ -624,7 +624,7 @@ function ZoneModal({ open, zone, onClose }) {
 				</>
 			}
 		>
-			<div className="grid gap-4 sm:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field label="Name" required error={errors.name} className="sm:col-span-2">
 					<Input value={form.name} onChange={set('name')} placeholder="CSE lab floor" />
 				</Field>

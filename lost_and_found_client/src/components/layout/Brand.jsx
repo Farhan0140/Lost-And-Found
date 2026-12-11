@@ -1,5 +1,5 @@
 /**
- * The SmartFind logo (four lockers in a rounded square) + small shared header bits.
+ * The SmartFind logo (the locker cabinet with its kiosk) + small shared header bits.
  */
 
 import clsx from 'clsx';
@@ -9,22 +9,28 @@ import { Link } from 'react-router';
 
 import { useTheme } from '../../lib/theme.js';
 
+// The locker drawing comes in two finishes (public/logo-*.svg):
+// dark lockers on the light theme, light lockers on the dark theme.
+const LOGO_SRC = {
+	light: '/logo-dark.svg',
+	dark: '/logo-light.svg',
+};
+
 export function LogoMark({ className }) {
+	const { dark } = useTheme();
+
 	return (
-		<motion.span
-			whileHover={{ rotate: -8, scale: 1.06 }}
-			transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-			className={clsx(
-				'grid size-9 grid-cols-2 gap-[3px] rounded-xl bg-gradient-brand p-[7px] shadow-[0_6px_20px_-6px_var(--glow)]',
-				className,
-			)}
+		<motion.img
+			src={dark ? LOGO_SRC.dark : LOGO_SRC.light}
+			alt=""
 			aria-hidden
-		>
-			<span className="rounded-[3px] bg-white/95" />
-			<span className="rounded-[3px] bg-white/50" />
-			<span className="rounded-[3px] bg-white/50" />
-			<span className="rounded-[3px] bg-white/95" />
-		</motion.span>
+			draggable={false}
+			width={56}
+			height={38}
+			whileHover={{ rotate: -4, scale: 1.06 }}
+			transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+			className={clsx('h-9 w-auto shrink-0 select-none', className)}
+		/>
 	);
 }
 

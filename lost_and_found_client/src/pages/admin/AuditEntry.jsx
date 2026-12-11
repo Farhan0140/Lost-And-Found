@@ -187,7 +187,7 @@ function AuditDetails({ entry, onShowItem }) {
 
 	return (
 		<div className="border-t border-line bg-surface-2/30 px-4 py-5 sm:px-5 sm:pl-[4.75rem]">
-			<div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
+			<div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-2">
 				<div>
 					<Heading>Details</Heading>
 					<dl className="divide-y divide-line">

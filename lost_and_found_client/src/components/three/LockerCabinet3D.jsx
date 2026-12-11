@@ -22,8 +22,8 @@ import {
 	RoundedBox,
 	Sparkles,
 } from '@react-three/drei';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 
 import { isUnderConstruction, lockerStatus } from '../../lib/statuses.js';
@@ -527,6 +527,34 @@ function Cabinet({ lockers, dark, highlight, demo, interactive, onSelect, kioskM
 //  Canvas
 // ─────────────────────────────────────────────────────────────
 
+const CAMERA_FOV = 35;
+
+/**
+ * Moves the camera back on narrow screens, so that the sides of the cabinet (and the
+ * lockers on the left) are never cut off. Wide screens keep the normal distance.
+ */
+function FitCamera({ position, columns }) {
+	const camera = useThree((state) => state.camera);
+	const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
+
+	const [x, y, z] = position;
+
+	useLayoutEffect(() => {
+		// the cabinet + the kiosk panel beside it + a little space
+		const sceneWidth = columns * CELL_W + 1.5;
+		const viewWidthPerUnit = 2 * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2)) * aspect;
+
+		// measured to the front of the cabinet, which is closer than its centre
+		const needed = sceneWidth / viewWidthPerUnit + DEPTH / 2;
+		const scale = Math.max(1, needed / z);
+
+		camera.position.set(x * scale, y * scale, z * scale);
+		camera.updateProjectionMatrix();
+	}, [camera, aspect, columns, x, y, z]);
+
+	return null;
+}
+
 export default function LockerCabinet3D({
 	lockers,
 	dark = true,
@@ -544,6 +572,7 @@ export default function LockerCabinet3D({
 
 	// pull the camera back for bigger cabinets
 	const distance = 4.6 + Math.max(columns - 2, rows - 2) * 0.9;
+	const cameraPosition = [0.4, 0.5, distance];
 
 	const scene = (
 		<Cabinet
@@ -560,10 +589,12 @@ export default function LockerCabinet3D({
 	return (
 		<Canvas
 			dpr={[1, 2]}
-			camera={{ position: [0.4, 0.5, distance], fov: 35 }}
+			camera={{ position: cameraPosition, fov: CAMERA_FOV }}
 			gl={{ antialias: true, alpha: true }}
 			aria-label="3D view of the smart lockers"
 		>
+			<FitCamera position={cameraPosition} columns={columns} />
+
 			<ambientLight intensity={dark ? 0.55 : 0.9} />
 			<directionalLight position={[3, 5, 4]} intensity={dark ? 1.3 : 1.6} />
 			<pointLight

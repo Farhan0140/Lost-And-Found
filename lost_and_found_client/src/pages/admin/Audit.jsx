@@ -228,7 +228,7 @@ export function AdminAudit() {
 				className="mb-4"
 			/>
 
-			<div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_12rem_auto_auto]">
+			<div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_12rem_auto_auto]">
 				<SearchInput
 					value={filters.search}
 					onChange={change('search')}

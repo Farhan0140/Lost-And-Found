@@ -98,7 +98,7 @@ export function ReportSummary({ report, title, showLink = true }) {
 				{report.locker?.label && <Badge tone="info">Locker {report.locker.label}</Badge>}
 			</div>
 
-			<dl className="grid gap-x-5 gap-y-3 sm:grid-cols-2">
+			<dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
 				{questions.map((question) => (
 					<div key={question.key}>
 						<dt className="text-xs text-subtle">{question.text}</dt>
@@ -381,7 +381,7 @@ export function AdminReport() {
 				</Card>
 			)}
 
-			<div className="grid gap-6 xl:grid-cols-3">
+			<div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
 				<div className="xl:col-span-2">
 					<ReportSummary report={report} title="Description" showLink={false} />
 				</div>

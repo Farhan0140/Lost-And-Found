@@ -297,7 +297,7 @@ export function AdminLockers() {
 				description="Live state from the kiosks, updated the moment a door or item changes. Click a locker to manage it."
 			/>
 
-			<div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
+			<div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.4fr_1fr]">
 				<Card padded={false} className="overflow-hidden">
 					<LockerScene
 						lockers={toSceneLockers(list)}
@@ -471,7 +471,7 @@ function CreateDeviceModal({ open, onClose, onCreated }) {
 				</>
 			}
 		>
-			<div className="grid gap-4 sm:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field label="Device ID" hint="e.g. KIOSK-02" required>
 					<Input
 						value={form.id}
@@ -596,7 +596,7 @@ export function AdminDevices() {
 			{devices.isError ? (
 				<ErrorState error={devices.error} onRetry={devices.refetch} />
 			) : devices.isPending ? (
-				<div className="grid gap-4 md:grid-cols-2">
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<div className="skeleton h-56 rounded-2xl" />
 					<div className="skeleton h-56 rounded-2xl" />
 				</div>
@@ -607,7 +607,7 @@ export function AdminDevices() {
 					description="Add the first ESP32 kiosk to create its lockers."
 				/>
 			) : (
-				<div className="grid gap-4 md:grid-cols-2">
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					{devices.data.devices.map((device, index) => (
 						<motion.div
 							key={device.id}

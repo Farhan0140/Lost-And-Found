@@ -1,15 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 5 56 56">
+	<!-- SmartFind tab icon: the logo locker; dark finish on light browser themes, light finish on dark ones -->
+	<style>
+		.body { fill: #1d1a30 } .top { fill: #2b2747 } .side { fill: #121022 }
+		.door { fill: #2c2848 } .slab { fill: #25213d } .handle { fill: #b8b2d6 }
+		.kiosk { fill: #16142a } .kside { fill: #0e0c1c } .key { fill: #3a3560 }
+		.g0 { stop-color: #c4b5fd } .g1 { stop-color: #4c1d95 } .spark { fill: #ffffff }
+		.edge { stroke: #121022 } .shadow { fill-opacity: .45 }
+		@media (prefers-color-scheme: dark) {
+			.body { fill: #d8d4ea } .top { fill: #ebe8f6 } .side { fill: #b8b2d2 }
+			.door { fill: #f7f6fc } .slab { fill: #e6e2f3 } .handle { fill: #5b5772 }
+			.kiosk { fill: #e8e5f4 } .kside { fill: #c9c3e2 } .key { fill: #c9c3e2 }
+			.g0 { stop-color: #ffffff } .g1 { stop-color: #c4b5fd } .spark { fill: #7c3aed }
+			.edge { stroke: #b8b2d2 } .shadow { fill-opacity: .22 }
+		}
+	</style>
 	<defs>
-		<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-			<stop offset="0" stop-color="#8b5cf6" />
-			<stop offset="1" stop-color="#22d3ee" />
-		</linearGradient>
+		<radialGradient id="glow" cx=".45" cy=".35" r=".8">
+			<stop offset="0" class="g0" />
+			<stop offset="1" class="g1" />
+		</radialGradient>
 	</defs>
-	<rect x="6" y="6" width="52" height="52" rx="14" fill="url(#g)" />
-	<rect x="16" y="16" width="14" height="14" rx="3" fill="#fff" opacity=".95" />
-	<rect x="34" y="16" width="14" height="14" rx="3" fill="#fff" opacity=".55" />
-	<rect x="16" y="34" width="14" height="14" rx="3" fill="#fff" opacity=".55" />
-	<rect x="34" y="34" width="14" height="14" rx="3" fill="#fff" opacity=".95" />
-	<circle cx="27" cy="23" r="1.6" fill="#8b5cf6" />
-	<circle cx="45" cy="41" r="1.6" fill="#8b5cf6" />
+	<g transform="translate(1.6 .2)">
+		<!-- floor shadow + plinth -->
+		<ellipse cx="31" cy="48.9" rx="24" ry="1.8" fill="#000" class="shadow" />
+		<path d="M7.75 44.4h36.5l4-3h-36.5z" class="top" />
+		<path d="M44.25 44.4l4-3v3.2l-4 3z" class="side" />
+		<rect x="7.75" y="44.4" width="36.5" height="3.2" rx="1" class="body" />
+		<!-- cabinet: top, side, front -->
+		<path d="M10 18h32l4-3H14z" class="top" />
+		<path d="M42 18l4-3v26.5l-4 3z" class="side" />
+		<rect x="10" y="18" width="32" height="26.5" rx="1.2" class="body" />
+		<!-- L1 open and glowing, door swung out -->
+		<rect x="11.2" y="19.2" width="14.2" height="11.45" rx=".8" fill="url(#glow)" />
+		<path d="M17.6 21.8l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" class="spark" />
+		<path d="M11.2 19.4 3.4 21.9v12.2l7.8-3.3z" class="slab" />
+		<path d="M4.8 21.5v12.4" class="edge" stroke-width=".6" />
+		<rect x="5.4" y="25.6" width=".8" height="3.6" rx=".4" class="handle" />
+		<rect x="6.8" y="22.6" width="3.6" height=".9" rx=".45" fill="#a78bfa" transform="rotate(-17 8.6 23)" />
+		<!-- L2 reserved -->
+		<rect x="26.9" y="19.5" width="13.6" height="10.85" rx=".9" class="door" />
+		<rect x="28.6" y="20.8" width="7" height="1" rx=".5" fill="#a78bfa" />
+		<rect x="37.6" y="22.7" width=".9" height="4.4" rx=".45" class="handle" />
+		<circle cx="38.05" cy="28.6" r=".55" fill="#a78bfa" />
+		<!-- L3 free -->
+		<rect x="11.5" y="32.15" width="13.6" height="10.85" rx=".9" class="door" />
+		<rect x="13.2" y="33.45" width="7" height="1" rx=".5" fill="#34d399" />
+		<rect x="22.2" y="35.35" width=".9" height="4.4" rx=".45" class="handle" />
+		<circle cx="22.65" cy="41.25" r=".55" fill="#34d399" />
+		<!-- L4 holding an item -->
+		<rect x="26.9" y="32.15" width="13.6" height="10.85" rx=".9" class="door" />
+		<rect x="28.6" y="33.45" width="7" height="1" rx=".5" fill="#60a5fa" />
+		<rect x="37.6" y="35.35" width=".9" height="4.4" rx=".45" class="handle" />
+		<circle cx="38.05" cy="41.25" r=".55" fill="#60a5fa" />
+		<!-- kiosk: top, side, front with LCD + 4x3 keypad, violet # key -->
+		<path d="M44.4 18.5h9.5l3.6-2.8h-9.5z" class="top" />
+		<path d="M53.9 18.5l3.6-2.8v27.6l-3.6 3z" class="kside" />
+		<rect x="44.4" y="18.5" width="9.5" height="28.2" rx="1.6" class="kiosk" />
+		<rect x="45.6" y="20.4" width="7.1" height="4.2" rx=".6" fill="#06121a" />
+		<rect x="46.4" y="21.5" width="5.5" height=".75" rx=".3" fill="#22d3ee" />
+		<rect x="46.9" y="23" width="4.5" height=".75" rx=".3" fill="#22d3ee" />
+		<g class="key">
+			<rect x="45.75" y="26.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="48.3" y="26.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="50.85" y="26.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="45.75" y="28.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="48.3" y="28.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="50.85" y="28.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="45.75" y="30.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="48.3" y="30.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="50.85" y="30.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="45.75" y="32.6" width="1.7" height="1.25" rx=".35" />
+			<rect x="48.3" y="32.6" width="1.7" height="1.25" rx=".35" />
+		</g>
+		<rect x="50.85" y="32.6" width="1.7" height="1.25" rx=".35" fill="#8b5cf6" />
+	</g>
 </svg>
