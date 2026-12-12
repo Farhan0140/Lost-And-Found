@@ -177,7 +177,7 @@ function NewSetModal({ open, onClose, defaultCategoryId }) {
 									: 'border-line hover:border-line-strong',
 							)}
 						>
-							<option.icon className="size-5 text-brand" />
+							<option.icon className="size-5 text-brand-strong" />
 							<span className="font-semibold text-ink">{option.title}</span>
 							<span className="text-xs text-muted">{option.text}</span>
 						</button>

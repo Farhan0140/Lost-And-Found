@@ -107,7 +107,7 @@ export function ReportSummary({ report, title, showLink = true }) {
 								<span className="text-subtle">—</span>
 							)}
 							{report.answers?.[question.key]?.source === 'ai' && (
-								<span className="ml-1.5 rounded bg-accent/15 px-1 text-[10px] font-bold text-accent">
+								<span className="ml-1.5 rounded bg-accent/15 px-1 text-[10px] font-bold text-accent-strong">
 									AI
 								</span>
 							)}
@@ -125,7 +125,9 @@ export function ReportSummary({ report, title, showLink = true }) {
 						{report.followups.map((followup) => (
 							<div key={followup.id}>
 								<dt className="text-xs text-subtle">
-									<span className="font-mono text-accent">{followup.aspect}</span>{' '}
+									<span className="font-mono text-accent-strong">
+										{followup.aspect}
+									</span>{' '}
 									· {followup.text}
 								</dt>
 								<dd className="text-sm font-medium text-ink">
@@ -511,7 +513,7 @@ export function AdminOverflow() {
 								<Cell>
 									<Link
 										to={`/admin/reports/${row.report_id}`}
-										className="font-medium text-ink hover:text-brand"
+										className="font-medium text-ink hover:text-brand-strong"
 									>
 										{row.category ?? 'Item'}
 									</Link>

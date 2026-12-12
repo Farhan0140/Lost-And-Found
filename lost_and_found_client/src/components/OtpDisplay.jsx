@@ -123,7 +123,7 @@ export function OtpDisplay({
 					</p>
 					{lockerLabel && (
 						<p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold text-ink">
-							<Lock className="size-3.5 text-brand" aria-hidden />
+							<Lock className="size-3.5 text-brand-strong" aria-hidden />
 							Locker {lockerLabel}
 						</p>
 					)}

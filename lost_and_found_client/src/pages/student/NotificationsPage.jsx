@@ -90,7 +90,7 @@ export function NotificationsPage() {
 											'relative grid size-10 shrink-0 place-items-center rounded-xl',
 											item.read_at
 												? 'bg-surface-2 text-subtle'
-												: 'bg-gradient-brand text-white',
+												: 'bg-gradient-brand text-brand-ink',
 										)}
 									>
 										<Bell className="size-4.5" aria-hidden />
@@ -122,7 +122,7 @@ export function NotificationsPage() {
 									</div>
 
 									{item.link && (
-										<ChevronRight className="mt-2 size-4 shrink-0 text-subtle transition-transform group-hover:translate-x-1 group-hover:text-brand" />
+										<ChevronRight className="mt-2 size-4 shrink-0 text-subtle transition-transform group-hover:translate-x-1 group-hover:text-brand-strong" />
 									)}
 								</button>
 							</motion.li>

@@ -137,7 +137,7 @@ export function AdminReview() {
 									{formatDay(match.found?.occurredOn)} ·{' '}
 									{match.found?.zone ?? '—'}
 									{match.found?.locker && (
-										<span className="ml-1 font-mono text-xs text-brand">
+										<span className="ml-1 font-mono text-xs text-brand-strong">
 											[{match.found.locker}]
 										</span>
 									)}
@@ -357,7 +357,7 @@ export function AdminMatch() {
 
 									return (
 										<tr key={`aspect-${aspect.aspect}`} className="bg-accent/4">
-											<td className="px-5 py-2.5 font-mono text-xs text-accent">
+											<td className="px-5 py-2.5 font-mono text-xs text-accent-strong">
 												follow-up: {aspect.aspect}
 											</td>
 											<td className="px-5 py-2.5 text-muted">
@@ -422,14 +422,14 @@ export function AdminMatch() {
 				<p className="mt-6 text-xs text-subtle">
 					Reports:{' '}
 					<Link
-						className="font-mono text-brand hover:underline"
+						className="font-mono text-brand-strong hover:underline"
 						to={`/admin/reports/${found.id}`}
 					>
 						{found.id.slice(0, 8)}
 					</Link>{' '}
 					↔{' '}
 					<Link
-						className="font-mono text-brand hover:underline"
+						className="font-mono text-brand-strong hover:underline"
 						to={`/admin/reports/${lost.id}`}
 					>
 						{lost.id.slice(0, 8)}

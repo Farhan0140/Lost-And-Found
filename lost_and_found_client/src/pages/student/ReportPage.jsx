@@ -131,7 +131,7 @@ function SearchingPanel({ report }) {
 							}}
 						/>
 					))}
-					<span className="relative grid size-16 place-items-center rounded-full bg-gradient-brand text-white">
+					<span className="relative grid size-16 place-items-center rounded-full bg-gradient-brand text-brand-ink">
 						<Radar className="size-8" aria-hidden />
 					</span>
 				</div>
@@ -181,7 +181,7 @@ function MatchesPanel({ report }) {
 								</p>
 							</div>
 							{isOwner && (
-								<ArrowRight className="size-5 text-subtle transition-transform group-hover:translate-x-1 group-hover:text-brand" />
+								<ArrowRight className="size-5 text-subtle transition-transform group-hover:translate-x-1 group-hover:text-brand-strong" />
 							)}
 						</>
 					);
@@ -425,7 +425,7 @@ function SubmittedReport({ report }) {
 				eyebrow={report.kind === 'found' ? 'Found item' : 'Lost item'}
 				title={
 					<span className="flex items-center gap-3">
-						<span className="grid size-11 place-items-center rounded-2xl bg-gradient-brand text-white">
+						<span className="grid size-11 place-items-center rounded-2xl bg-gradient-brand text-brand-ink">
 							<CategoryIcon className="size-5" aria-hidden />
 						</span>
 						{report.category?.name ?? 'Report'}

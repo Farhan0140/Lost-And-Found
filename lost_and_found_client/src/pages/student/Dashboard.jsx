@@ -64,7 +64,7 @@ function StartCard({ to, icon: Icon, title, text, tone }) {
 				<span
 					className={
 						tone === 'found'
-							? 'relative grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-brand text-white shadow-[0_10px_30px_-10px_var(--glow)] [transform:translateZ(40px)]'
+							? 'relative grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-brand text-brand-ink shadow-[0_10px_30px_-10px_var(--glow)] [transform:translateZ(40px)]'
 							: 'relative grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-warn to-bad text-white [transform:translateZ(40px)]'
 					}
 				>
@@ -74,7 +74,7 @@ function StartCard({ to, icon: Icon, title, text, tone }) {
 					<p className="text-lg font-bold text-ink">{title}</p>
 					<p className="mt-0.5 text-sm text-muted">{text}</p>
 				</div>
-				<ArrowRight className="relative ml-auto size-5 shrink-0 text-subtle transition-transform duration-300 group-hover:translate-x-1 group-hover:text-brand" />
+				<ArrowRight className="relative ml-auto size-5 shrink-0 text-subtle transition-transform duration-300 group-hover:translate-x-1 group-hover:text-brand-strong" />
 			</Link>
 		</TiltCard>
 	);

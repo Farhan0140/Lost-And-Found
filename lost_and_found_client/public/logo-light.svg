@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="4 14 56 38" width="560" height="380">
 	<!-- SmartFind logo: the homepage locker, three-quarter view, light finish (for dark backgrounds) -->
 	<style>
-		.body { fill: #d8d4ea } .top { fill: #ebe8f6 } .side { fill: #b8b2d2 }
-		.door { fill: #f7f6fc } .slab { fill: #e6e2f3 } .handle { fill: #5b5772 }
-		.kiosk { fill: #e8e5f4 } .kside { fill: #c9c3e2 } .key { fill: #c9c3e2 }
-		.g0 { stop-color: #ffffff } .g1 { stop-color: #c4b5fd } .spark { fill: #7c3aed }
-		.edge { stroke: #b8b2d2 } .shadow { fill-opacity: .22 }
+		.body { fill: #d5dbe3 } .top { fill: #e9edf2 } .side { fill: #aab6c4 }
+		.door { fill: #f4f6f8 } .slab { fill: #e0e5eb } .handle { fill: #415a77 }
+		.kiosk { fill: #e2e7ed } .kside { fill: #c2ccd7 } .key { fill: #c2ccd7 }
+		.g0 { stop-color: #ffffff } .g1 { stop-color: #48cae4 } .spark { fill: #1b998b }
+		.edge { stroke: #aab6c4 } .shadow { fill-opacity: .22 }
 	</style>
 	<defs>
 		<radialGradient id="glow" cx=".45" cy=".35" r=".8">
@@ -29,12 +29,12 @@
 		<path d="M11.2 19.4 3.4 21.9v12.2l7.8-3.3z" class="slab" />
 		<path d="M4.8 21.5v12.4" class="edge" stroke-width=".6" />
 		<rect x="5.4" y="25.6" width=".8" height="3.6" rx=".4" class="handle" />
-		<rect x="6.8" y="22.6" width="3.6" height=".9" rx=".45" fill="#a78bfa" transform="rotate(-17 8.6 23)" />
+		<rect x="6.8" y="22.6" width="3.6" height=".9" rx=".45" fill="#1b998b" transform="rotate(-17 8.6 23)" />
 		<!-- L2 reserved -->
 		<rect x="26.9" y="19.5" width="13.6" height="10.85" rx=".9" class="door" />
-		<rect x="28.6" y="20.8" width="7" height="1" rx=".5" fill="#a78bfa" />
+		<rect x="28.6" y="20.8" width="7" height="1" rx=".5" fill="#48cae4" />
 		<rect x="37.6" y="22.7" width=".9" height="4.4" rx=".45" class="handle" />
-		<circle cx="38.05" cy="28.6" r=".55" fill="#a78bfa" />
+		<circle cx="38.05" cy="28.6" r=".55" fill="#48cae4" />
 		<!-- L3 free -->
 		<rect x="11.5" y="32.15" width="13.6" height="10.85" rx=".9" class="door" />
 		<rect x="13.2" y="33.45" width="7" height="1" rx=".5" fill="#34d399" />
@@ -50,8 +50,8 @@
 		<path d="M53.9 18.5l3.6-2.8v27.6l-3.6 3z" class="kside" />
 		<rect x="44.4" y="18.5" width="9.5" height="28.2" rx="1.6" class="kiosk" />
 		<rect x="45.6" y="20.4" width="7.1" height="4.2" rx=".6" fill="#06121a" />
-		<rect x="46.4" y="21.5" width="5.5" height=".75" rx=".3" fill="#22d3ee" />
-		<rect x="46.9" y="23" width="4.5" height=".75" rx=".3" fill="#22d3ee" />
+		<rect x="46.4" y="21.5" width="5.5" height=".75" rx=".3" fill="#48cae4" />
+		<rect x="46.9" y="23" width="4.5" height=".75" rx=".3" fill="#48cae4" />
 		<g class="key">
 			<rect x="45.75" y="26.6" width="1.7" height="1.25" rx=".35" />
 			<rect x="48.3" y="26.6" width="1.7" height="1.25" rx=".35" />
@@ -65,6 +65,6 @@
 			<rect x="45.75" y="32.6" width="1.7" height="1.25" rx=".35" />
 			<rect x="48.3" y="32.6" width="1.7" height="1.25" rx=".35" />
 		</g>
-		<rect x="50.85" y="32.6" width="1.7" height="1.25" rx=".35" fill="#8b5cf6" />
+		<rect x="50.85" y="32.6" width="1.7" height="1.25" rx=".35" fill="#1b998b" />
 	</g>
 </svg>

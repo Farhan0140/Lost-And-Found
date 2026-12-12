@@ -65,8 +65,8 @@ const ENTITY_ICONS = {
 
 const ICON_TONES = {
 	neutral: 'bg-surface-2 text-muted',
-	brand: 'bg-brand/12 text-brand',
-	accent: 'bg-accent/12 text-accent',
+	brand: 'bg-brand/12 text-brand-strong',
+	accent: 'bg-accent/12 text-accent-strong',
 	info: 'bg-info/12 text-info',
 	ok: 'bg-ok/12 text-ok',
 	warn: 'bg-warn/12 text-warn',

@@ -249,7 +249,7 @@ export function Landing() {
 			{/* ── how it works ── */}
 			<section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
 				<motion.div {...reveal} className="flex flex-col items-center text-center">
-					<p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">
+					<p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-strong">
 						How it works
 					</p>
 					<h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
@@ -282,10 +282,10 @@ export function Landing() {
 						>
 							<TiltCard className="h-full rounded-2xl">
 								<div className="relative h-full overflow-hidden rounded-2xl border border-line bg-surface p-6 shadow-card">
-									<span className="absolute -right-3 -top-6 font-mono text-8xl font-bold text-brand/8">
+									<span className="absolute -right-3 -top-6 font-mono text-8xl font-bold text-brand-strong/8">
 										{index + 1}
 									</span>
-									<span className="grid size-12 place-items-center rounded-2xl bg-gradient-brand text-white shadow-[0_10px_30px_-10px_var(--glow)] [transform:translateZ(30px)]">
+									<span className="grid size-12 place-items-center rounded-2xl bg-gradient-brand text-brand-ink shadow-[0_10px_30px_-10px_var(--glow)] [transform:translateZ(30px)]">
 										<step.icon className="size-5" aria-hidden />
 									</span>
 									<h3 className="mt-5 font-bold text-ink">{step.title}</h3>
@@ -301,7 +301,7 @@ export function Landing() {
 			<section className="relative border-y border-line bg-surface/50">
 				<div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
 					<motion.div {...reveal} className="max-w-2xl">
-						<p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">
+						<p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-strong">
 							Built for trust
 						</p>
 						<h2 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
@@ -317,7 +317,7 @@ export function Landing() {
 								transition={{ ...reveal.transition, delay: index * 0.08 }}
 								className="group flex gap-4 rounded-2xl border border-line bg-surface p-6 transition-colors hover:border-brand/40"
 							>
-								<span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+								<span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
 									<item.icon className="size-5" aria-hidden />
 								</span>
 								<div>
@@ -335,7 +335,7 @@ export function Landing() {
 				<motion.div
 					{...reveal}
 					className={clsx(
-						'relative overflow-hidden rounded-3xl bg-gradient-brand px-8 py-14 text-center text-white',
+						'relative overflow-hidden rounded-3xl bg-gradient-brand px-8 py-14 text-center text-brand-ink',
 						'shadow-[0_30px_80px_-30px_var(--glow)]',
 					)}
 				>
@@ -343,7 +343,7 @@ export function Landing() {
 					<h2 className="relative text-3xl font-extrabold tracking-tight sm:text-4xl">
 						Found something? Be someone&apos;s good news.
 					</h2>
-					<p className="relative mx-auto mt-3 max-w-xl text-white/85">
+					<p className="relative mx-auto mt-3 max-w-xl font-medium opacity-85">
 						It takes about two minutes. The locker does the rest.
 					</p>
 					<div className="relative mt-8 flex flex-wrap justify-center gap-3">
@@ -353,7 +353,7 @@ export function Landing() {
 							size="lg"
 							variant="secondary"
 							iconRight={ArrowRight}
-							className="!border-white/20 !bg-white !text-[#2b1a5c]"
+							className="!border-white/20 !bg-white !text-[#0f172a]"
 						>
 							{isLoggedIn ? 'Start a report' : 'Create your account'}
 						</Button>
@@ -362,7 +362,7 @@ export function Landing() {
 							to="/lockers"
 							size="lg"
 							variant="ghost"
-							className="!text-white hover:!bg-white/10"
+							className="!text-brand-ink hover:!bg-white/20"
 						>
 							See the lockers live
 						</Button>

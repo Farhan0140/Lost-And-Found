@@ -9,8 +9,8 @@ import clsx from 'clsx';
 
 const TONES = {
 	neutral: 'bg-surface-2 text-muted border-line',
-	brand: 'bg-brand/12 text-brand border-brand/25',
-	accent: 'bg-accent/12 text-accent border-accent/25',
+	brand: 'bg-brand/12 text-brand-strong border-brand/25',
+	accent: 'bg-accent/12 text-accent-strong border-accent/25',
 	ok: 'bg-ok/12 text-ok border-ok/25',
 	warn: 'bg-warn/12 text-warn border-warn/30',
 	bad: 'bg-bad/12 text-bad border-bad/25',

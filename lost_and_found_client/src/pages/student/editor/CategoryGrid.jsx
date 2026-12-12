@@ -58,7 +58,7 @@ export function CategoryGrid({ selectedId, onSelect, busyId, disabled }) {
 						)}
 					>
 						{selected && (
-							<span className="absolute right-2.5 top-2.5 grid size-5 place-items-center rounded-full bg-brand text-white">
+							<span className="absolute right-2.5 top-2.5 grid size-5 place-items-center rounded-full bg-brand text-brand-ink">
 								<Check className="size-3" strokeWidth={3} />
 							</span>
 						)}
@@ -67,8 +67,8 @@ export function CategoryGrid({ selectedId, onSelect, busyId, disabled }) {
 							className={clsx(
 								'grid size-12 place-items-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6',
 								selected
-									? 'bg-gradient-brand text-white'
-									: 'bg-brand-soft text-brand',
+									? 'bg-gradient-brand text-brand-ink'
+									: 'bg-brand-soft text-brand-strong',
 								busy && 'animate-pulse',
 							)}
 						>

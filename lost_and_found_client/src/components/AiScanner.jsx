@@ -147,7 +147,7 @@ export function AiThinking({ active = true, title = 'Writing follow-up questions
 				))}
 
 				<motion.div
-					className="absolute inset-7 grid place-items-center rounded-full bg-gradient-brand text-white shadow-[0_0_40px_var(--glow)]"
+					className="absolute inset-7 grid place-items-center rounded-full bg-gradient-brand text-brand-ink shadow-[0_0_40px_var(--glow)]"
 					animate={{ scale: [1, 1.08, 1] }}
 					transition={{ duration: 1.8, repeat: Infinity }}
 				>
@@ -172,7 +172,7 @@ function AiStatusLine({ active, icon: Icon, message, centered }) {
 			)}
 			aria-live="polite"
 		>
-			{active && <Icon className="size-4 shrink-0 text-accent" aria-hidden />}
+			{active && <Icon className="size-4 shrink-0 text-accent-strong" aria-hidden />}
 			<AnimatePresence mode="wait">
 				<motion.span
 					key={message}

@@ -14,6 +14,7 @@ import { motion } from 'motion/react';
 
 import { errorMessage } from '../../lib/api.js';
 import { Button } from './Button.jsx';
+import { LockerLogo } from './LockerLogo.jsx';
 
 export function Skeleton({ className }) {
 	return <div aria-hidden className={clsx('skeleton', className)} />;
@@ -72,33 +73,26 @@ export function Spinner({ className, label = 'Loading' }) {
 	);
 }
 
-/** Full-area loader with the SmartFind mark spinning in 3D. */
+/** Full-area loader: the SmartFind locker whose door swings open and shut. */
 export function PageLoader({ label = 'Loading…' }) {
 	return (
 		<div className="grid min-h-[50vh] place-items-center" role="status" aria-label={label}>
-			<div className="flex flex-col items-center gap-5">
-				<div className="relative size-16 [perspective:400px]">
-					<motion.div
-						className="absolute inset-0 grid grid-cols-2 gap-1.5 [transform-style:preserve-3d]"
-						animate={{ rotateY: [0, 180, 360], rotateX: [0, 20, 0] }}
-						transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-					>
-						{[0, 1, 2, 3].map((index) => (
-							<motion.span
-								key={index}
-								className="rounded-md bg-gradient-brand"
-								animate={{ opacity: [0.35, 1, 0.35] }}
-								transition={{
-									duration: 1.1,
-									repeat: Infinity,
-									delay: index * 0.18,
-								}}
-							/>
-						))}
-					</motion.div>
+			<motion.div
+				className="flex flex-col items-center gap-4"
+				initial={{ opacity: 0, scale: 0.92 }}
+				animate={{ opacity: 1, scale: 1 }}
+				transition={{ duration: 0.3, delay: 0.15 }}
+			>
+				<div className="relative [perspective:600px]">
+					{/* soft light under the locker */}
+					<span
+						aria-hidden
+						className="absolute inset-x-2 -bottom-1 h-4 rounded-full bg-brand/30 blur-xl"
+					/>
+					<LockerLogo animated className="relative h-20 w-auto" />
 				</div>
-				<p className="text-sm text-muted">{label}</p>
-			</div>
+				<p className="text-sm font-medium text-muted">{label}</p>
+			</motion.div>
 		</div>
 	);
 }
@@ -116,7 +110,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
 			{Icon && (
 				<div className="relative mb-4">
 					<div className="absolute inset-0 rounded-2xl bg-brand/20 blur-xl" aria-hidden />
-					<span className="relative grid size-14 place-items-center rounded-2xl border border-line bg-surface text-brand animate-float">
+					<span className="relative grid size-14 place-items-center rounded-2xl border border-line bg-surface text-brand-strong animate-float">
 						<Icon className="size-6" aria-hidden />
 					</span>
 				</div>
@@ -170,7 +164,7 @@ export function Callout({ tone = 'info', icon: Icon, title, children, action, cl
 		ok: 'border-ok/30 bg-ok/8 text-ok',
 		warn: 'border-warn/35 bg-warn/8 text-warn',
 		bad: 'border-bad/30 bg-bad/8 text-bad',
-		brand: 'border-brand/30 bg-brand/8 text-brand',
+		brand: 'border-brand/30 bg-brand/8 text-brand-strong',
 	};
 
 	return (

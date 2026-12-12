@@ -139,7 +139,7 @@ export function NotificationBell() {
 								<button
 									type="button"
 									onClick={() => markAll.mutate()}
-									className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+									className="inline-flex items-center gap-1 text-xs font-semibold text-brand-strong hover:underline"
 								>
 									<CheckCheck className="size-3.5" /> Mark all read
 								</button>
@@ -198,7 +198,7 @@ export function NotificationBell() {
 						<Link
 							to="/notifications"
 							onClick={() => setOpen(false)}
-							className="block border-t border-line px-4 py-3 text-center text-sm font-semibold text-brand hover:bg-surface-2"
+							className="block border-t border-line px-4 py-3 text-center text-sm font-semibold text-brand-strong hover:bg-surface-2"
 						>
 							See all notifications
 						</Link>

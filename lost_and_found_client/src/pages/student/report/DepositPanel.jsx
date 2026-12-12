@@ -171,7 +171,7 @@ export function DepositPanel({ report }) {
 							<motion.span
 								animate={{ rotate: [0, -8, 8, 0] }}
 								transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.5 }}
-								className="grid size-20 place-items-center rounded-3xl bg-gradient-brand text-white shadow-[0_14px_40px_-12px_var(--glow)]"
+								className="grid size-20 place-items-center rounded-3xl bg-gradient-brand text-brand-ink shadow-[0_14px_40px_-12px_var(--glow)]"
 							>
 								<KeyRound className="size-9" aria-hidden />
 							</motion.span>
@@ -217,7 +217,7 @@ export function DepositPanel({ report }) {
 					<ol className="space-y-2">
 						{HOW_TO.map((text, index) => (
 							<li key={text} className="flex items-start gap-3 text-sm text-muted">
-								<span className="grid size-6 shrink-0 place-items-center rounded-lg bg-surface-2 font-mono text-xs font-bold text-brand">
+								<span className="grid size-6 shrink-0 place-items-center rounded-lg bg-surface-2 font-mono text-xs font-bold text-brand-strong">
 									{index + 1}
 								</span>
 								{text}

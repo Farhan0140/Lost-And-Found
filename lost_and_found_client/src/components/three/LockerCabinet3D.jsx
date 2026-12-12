@@ -11,13 +11,19 @@
  * - `demo` opens random doors now and then (landing page).
  * - Drag to rotate (snaps back). Everything is built from primitives and canvas
  *   textures — no model or font files are downloaded.
+ * - Kept sharp: rendered at 1.5–2.5× resolution, text drawn at 4× size, fine edge
+ *   lines on the walls and doors, and studio reflections made from a few light panels
+ *   in code (no image download).
  *
  * Loaded lazily through components/LockerScene.jsx (three.js is a big chunk).
  */
 
 import {
 	ContactShadows,
+	Edges,
+	Environment,
 	Float,
+	Lightformer,
 	PresentationControls,
 	RoundedBox,
 	Sparkles,
@@ -41,29 +47,41 @@ const WALL = 0.05;
 //  Palette per theme
 // ─────────────────────────────────────────────────────────────
 
+// main / highlight colours of the site palette (styles/index.css)
 function palette(dark) {
 	return dark
 		? {
-				body: '#1d1a30',
-				inside: '#0f0d1c',
-				door: '#2c2848',
-				handle: '#b8b2d6',
-				label: '#f1effa',
-				kiosk: '#16142a',
-				key: '#3a3560',
+				body: '#1b2838',
+				inside: '#0a1520',
+				door: '#22344a',
+				edge: '#48cae4',
+				handle: '#c9d3de',
+				label: '#e0e1dd',
+				kiosk: '#15222f',
+				key: '#2b3d54',
+				lcd: '#48cae4',
+				main: '#1b998b',
+				highlight: '#48cae4',
 				shadow: '#000000',
 			}
 		: {
-				body: '#d8d4ea',
-				inside: '#bdb7d6',
-				door: '#f7f6fc',
-				handle: '#5b5772',
-				label: '#2a2640',
-				kiosk: '#e8e5f4',
-				key: '#c9c3e2',
-				shadow: '#3a3550',
+				body: '#cbd5e1',
+				inside: '#94a3b8',
+				door: '#f8fafc',
+				edge: '#0ea5e9',
+				handle: '#334155',
+				label: '#0f172a',
+				kiosk: '#e2e8f0',
+				key: '#cbd5e1',
+				lcd: '#5ee7f7',
+				main: '#0ea5e9',
+				highlight: '#06b6d4',
+				shadow: '#0f172a',
 			};
 }
+
+// canvas textures are drawn this many times larger than their layout size, so text stays crisp
+const TEXT_SCALE = 4;
 
 // ─────────────────────────────────────────────────────────────
 //  Canvas textures (labels + LCD), no font files needed
@@ -79,10 +97,12 @@ function useTextTexture(
 
 	return useMemo(() => {
 		const canvas = document.createElement('canvas');
-		canvas.width = width;
-		canvas.height = height;
+		canvas.width = width * TEXT_SCALE;
+		canvas.height = height * TEXT_SCALE;
 
 		const context = canvas.getContext('2d');
+
+		context.scale(TEXT_SCALE, TEXT_SCALE);
 
 		if (background) {
 			context.fillStyle = background;
@@ -101,7 +121,7 @@ function useTextTexture(
 
 		const texture = new THREE.CanvasTexture(canvas);
 		texture.colorSpace = THREE.SRGBColorSpace;
-		texture.anisotropy = 4;
+		texture.anisotropy = 16;
 
 		return texture;
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,10 +137,15 @@ const SIGN_H = 0.23;
 
 function drawConstructionSign() {
 	const canvas = document.createElement('canvas');
-	const width = (canvas.width = 660);
-	const height = (canvas.height = 230);
+	const width = 660;
+	const height = 230;
+
+	canvas.width = width * 2;
+	canvas.height = height * 2;
 
 	const context = canvas.getContext('2d');
+
+	context.scale(2, 2);
 
 	// red plate with a white frame
 	context.fillStyle = '#dc2626';
@@ -158,7 +183,7 @@ function drawConstructionSign() {
 
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
-	texture.anisotropy = 4;
+	texture.anisotropy = 16;
 
 	return texture;
 }
@@ -254,8 +279,8 @@ function Locker({ locker, position, colors, open, highlight, interactive, onSele
 				<group position={[width / 2, 0, 0]}>
 					<RoundedBox
 						args={[width - 0.02, height - 0.02, 0.045]}
-						radius={0.025}
-						smoothness={3}
+						radius={0.008}
+						smoothness={2}
 						onPointerOver={(event) => {
 							if (!interactive) {
 								return;
@@ -280,10 +305,15 @@ function Locker({ locker, position, colors, open, highlight, interactive, onSele
 					>
 						<meshStandardMaterial
 							color={colors.door}
-							metalness={0.55}
-							roughness={0.32}
+							metalness={0.6}
+							roughness={0.22}
+							envMapIntensity={1.1}
 							emissive={highlight ? status.color : '#000000'}
 							emissiveIntensity={highlight ? 0.12 : 0}
+						/>
+						<Edges
+							threshold={30}
+							color={hovered || highlight ? colors.edge : colors.body}
 						/>
 					</RoundedBox>
 
@@ -344,7 +374,7 @@ function Locker({ locker, position, colors, open, highlight, interactive, onSele
 
 function KioskPanel({ position, height, colors, message }) {
 	const lcd = useTextTexture(message, {
-		color: '#22d3ee',
+		color: colors.lcd,
 		background: '#06121a',
 		width: 320,
 		height: 160,
@@ -387,8 +417,8 @@ function KioskPanel({ position, height, colors, message }) {
 						]}
 					>
 						<meshStandardMaterial
-							color={key === '#' ? '#8b5cf6' : colors.key}
-							emissive={key === '#' ? '#8b5cf6' : '#000000'}
+							color={key === '#' ? colors.main : colors.key}
+							emissive={key === '#' ? colors.main : '#000000'}
 							emissiveIntensity={key === '#' ? 0.6 : 0}
 							metalness={0.3}
 							roughness={0.5}
@@ -473,7 +503,13 @@ function Cabinet({ lockers, dark, highlight, demo, interactive, onSelect, kioskM
 			{walls.map((wall, index) => (
 				<mesh key={index} position={wall.position}>
 					<boxGeometry args={wall.args} />
-					<meshStandardMaterial color={colors.body} metalness={0.5} roughness={0.4} />
+					<meshStandardMaterial
+						color={colors.body}
+						metalness={0.55}
+						roughness={0.3}
+						envMapIntensity={1}
+					/>
+					<Edges color={colors.edge} transparent opacity={0.35} />
 				</mesh>
 			))}
 
@@ -588,9 +624,9 @@ export default function LockerCabinet3D({
 
 	return (
 		<Canvas
-			dpr={[1, 2]}
+			dpr={[1.5, 2.5]}
 			camera={{ position: cameraPosition, fov: CAMERA_FOV }}
-			gl={{ antialias: true, alpha: true }}
+			gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
 			aria-label="3D view of the smart lockers"
 		>
 			<FitCamera position={cameraPosition} columns={columns} />
@@ -600,15 +636,33 @@ export default function LockerCabinet3D({
 			<pointLight
 				position={[-4, 1, 3]}
 				intensity={dark ? 14 : 6}
-				color="#8b5cf6"
+				color={palette(dark).main}
 				distance={12}
 			/>
 			<pointLight
 				position={[4, -1, 3]}
 				intensity={dark ? 10 : 4}
-				color="#22d3ee"
+				color={palette(dark).highlight}
 				distance={12}
 			/>
+
+			{/* studio reflections for the metal: a few light panels, made in code */}
+			<Environment resolution={256} frames={1}>
+				<Lightformer intensity={2} position={[0, 4, 3]} scale={[8, 2, 1]} />
+				<Lightformer
+					intensity={1.2}
+					position={[-5, 1, 2]}
+					rotation-y={Math.PI / 2}
+					scale={[4, 4, 1]}
+				/>
+				<Lightformer
+					intensity={1.5}
+					color={palette(dark).highlight}
+					position={[5, 0, 1]}
+					rotation-y={-Math.PI / 2}
+					scale={[3, 5, 1]}
+				/>
+			</Environment>
 
 			<PresentationControls
 				global={false}
@@ -630,15 +684,22 @@ export default function LockerCabinet3D({
 			</PresentationControls>
 
 			{sparkles && !reduceMotion && (
-				<Sparkles count={40} scale={[6, 4, 3]} size={2.2} speed={0.35} color="#a78bfa" />
+				<Sparkles
+					count={40}
+					scale={[6, 4, 3]}
+					size={2.2}
+					speed={0.35}
+					color={palette(dark).highlight}
+				/>
 			)}
 
 			<ContactShadows
 				position={[0, -(rows * CELL_H) / 2 - 0.3, 0]}
 				opacity={dark ? 0.55 : 0.3}
 				scale={8}
-				blur={2.6}
+				blur={2.2}
 				far={3}
+				resolution={1024}
 				color={palette(dark).shadow}
 			/>
 		</Canvas>

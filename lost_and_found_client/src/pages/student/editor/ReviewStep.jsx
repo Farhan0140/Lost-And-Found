@@ -142,12 +142,12 @@ export function ReviewStep({ report, onGoTo, onSubmitted }) {
 				<div className="absolute inset-0 aurora opacity-50" aria-hidden />
 
 				<div className="relative flex flex-wrap items-center gap-4">
-					<span className="grid size-14 place-items-center rounded-2xl bg-gradient-brand text-white shadow-[0_10px_30px_-10px_var(--glow)] animate-float">
+					<span className="grid size-14 place-items-center rounded-2xl bg-gradient-brand text-brand-ink shadow-[0_10px_30px_-10px_var(--glow)] animate-float">
 						<CategoryIcon className="size-7" aria-hidden />
 					</span>
 
 					<div className="min-w-0 flex-1">
-						<p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">
+						<p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
 							{isFound ? 'Found item' : 'Lost item'}
 						</p>
 						<h2 className="text-2xl font-extrabold tracking-tight text-ink">

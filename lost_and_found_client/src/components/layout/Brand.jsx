@@ -8,29 +8,28 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router';
 
 import { useTheme } from '../../lib/theme.js';
+import { LockerLogo } from '../ui/LockerLogo.jsx';
 
-// The locker drawing comes in two finishes (public/logo-*.svg):
-// dark lockers on the light theme, light lockers on the dark theme.
-const LOGO_SRC = {
-	light: '/logo-dark.svg',
-	dark: '/logo-light.svg',
-};
-
+/** The locker logo; it tilts towards you in 3D when the mouse is over it. */
 export function LogoMark({ className }) {
-	const { dark } = useTheme();
-
 	return (
-		<motion.img
-			src={dark ? LOGO_SRC.dark : LOGO_SRC.light}
-			alt=""
+		<motion.span
+			className={clsx('inline-flex shrink-0 [perspective:300px]', className)}
+			whileHover="hover"
+			initial="rest"
 			aria-hidden
-			draggable={false}
-			width={56}
-			height={38}
-			whileHover={{ rotate: -4, scale: 1.06 }}
-			transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-			className={clsx('h-9 w-auto shrink-0 select-none', className)}
-		/>
+		>
+			<motion.span
+				className="inline-flex [transform-style:preserve-3d]"
+				variants={{
+					rest: { rotateY: 0, rotateX: 0, scale: 1 },
+					hover: { rotateY: -18, rotateX: 8, scale: 1.08 },
+				}}
+				transition={{ type: 'spring', stiffness: 300, damping: 16 }}
+			>
+				<LockerLogo className="h-9 w-auto drop-shadow-[0_6px_10px_var(--glow)]" />
+			</motion.span>
+		</motion.span>
 	);
 }
 

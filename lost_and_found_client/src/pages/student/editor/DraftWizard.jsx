@@ -87,8 +87,8 @@ function Stepper({ step, reachable, onGo }) {
 							<span
 								className={clsx(
 									'relative grid size-8 shrink-0 place-items-center rounded-full border text-xs font-bold transition-colors',
-									active && 'border-transparent text-white',
-									done && 'border-brand bg-brand/12 text-brand',
+									active && 'border-transparent text-brand-ink',
+									done && 'border-brand bg-brand/12 text-brand-strong',
 									!active && !done && 'border-line-strong text-subtle',
 									canGo && 'group-hover:border-brand',
 								)}

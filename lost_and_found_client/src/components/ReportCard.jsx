@@ -71,7 +71,7 @@ export function ReportCard({ report, index = 0 }) {
 					className={clsx(
 						'grid size-12 shrink-0 place-items-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6',
 						report.kind === 'found'
-							? 'bg-brand-soft text-brand'
+							? 'bg-brand-soft text-brand-strong'
 							: 'bg-warn/12 text-warn',
 					)}
 				>
@@ -139,7 +139,7 @@ export function ReportCard({ report, index = 0 }) {
 				</div>
 
 				<ChevronRight
-					className="size-5 shrink-0 text-subtle transition-transform duration-300 group-hover:translate-x-1 group-hover:text-brand"
+					className="size-5 shrink-0 text-subtle transition-transform duration-300 group-hover:translate-x-1 group-hover:text-brand-strong"
 					aria-hidden
 				/>
 			</Link>

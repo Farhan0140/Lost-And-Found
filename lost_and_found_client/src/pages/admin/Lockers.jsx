@@ -539,7 +539,7 @@ function EventsModal({ deviceId, onClose }) {
 									<td className="px-3 py-2 font-mono text-xs text-subtle">
 										{event.seq}
 									</td>
-									<td className="px-3 py-2 font-mono text-xs text-brand">
+									<td className="px-3 py-2 font-mono text-xs text-brand-strong">
 										{event.type}
 									</td>
 									<td className="px-3 py-2 text-muted">{event.slot ?? '—'}</td>

@@ -2,12 +2,53 @@
  * Surfaces.
  *
  *     <Card>…</Card>                       plain surface with border + shadow
- *     <Card interactive>…</Card>           lifts and glows on hover
+ *     <Card interactive>…</Card>           tilts towards the mouse in 3D, lifts and glows
  *     <Card title="Lockers" action={…}>    with a header row
+ *
+ * Every card has a glowing edge that follows the mouse (fx-spot in styles/index.css).
+ * The tilt is only used with a mouse and stops for people who asked for less motion.
  */
 
 import clsx from 'clsx';
-import { motion } from 'motion/react';
+import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+
+import { moveSpotlight, useFancyPointer } from '../../lib/fx.js';
+
+// how far an interactive card leans (degrees)
+const MAX_TILT = 5;
+
+function useTilt(enabled) {
+	const x = useMotionValue(0.5);
+	const y = useMotionValue(0.5);
+
+	const springX = useSpring(x, { stiffness: 220, damping: 22 });
+	const springY = useSpring(y, { stiffness: 220, damping: 22 });
+
+	const rotateX = useTransform(springY, [0, 1], [MAX_TILT, -MAX_TILT]);
+	const rotateY = useTransform(springX, [0, 1], [-MAX_TILT, MAX_TILT]);
+
+	const onMove = (event) => {
+		if (!enabled) {
+			return;
+		}
+
+		const rect = event.currentTarget.getBoundingClientRect();
+
+		x.set((event.clientX - rect.left) / rect.width);
+		y.set((event.clientY - rect.top) / rect.height);
+	};
+
+	const onLeave = () => {
+		x.set(0.5);
+		y.set(0.5);
+	};
+
+	return {
+		style: enabled ? { rotateX, rotateY, transformPerspective: 1000 } : undefined,
+		onMove,
+		onLeave,
+	};
+}
 
 export function Card({
 	title,
@@ -18,16 +59,32 @@ export function Card({
 	padded = true,
 	className,
 	children,
+	style,
+	onPointerMove,
+	onPointerLeave,
 	...props
 }) {
+	const fancy = useFancyPointer();
+	const tilt = useTilt(interactive && fancy);
+
 	return (
 		<motion.div
-			whileHover={interactive ? { y: -3 } : undefined}
+			whileHover={interactive ? { y: -4 } : undefined}
 			transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+			style={{ ...tilt.style, ...style }}
+			onPointerMove={(event) => {
+				moveSpotlight(event);
+				tilt.onMove(event);
+				onPointerMove?.(event);
+			}}
+			onPointerLeave={(event) => {
+				tilt.onLeave();
+				onPointerLeave?.(event);
+			}}
 			className={clsx(
-				'relative rounded-2xl border border-line bg-surface shadow-card',
+				'fx-spot relative rounded-2xl border border-line bg-surface shadow-card',
 				interactive &&
-					'cursor-pointer transition-[border-color,box-shadow] duration-300 hover:border-brand/50 hover:shadow-[0_16px_40px_-18px_var(--glow)]',
+					'cursor-pointer transition-[border-color,box-shadow] duration-300 hover:border-brand/50 hover:shadow-lift',
 				className,
 			)}
 			{...props}
@@ -42,7 +99,7 @@ export function Card({
 				>
 					<div className="flex min-w-0 items-start gap-3">
 						{Icon && (
-							<span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+							<span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
 								<Icon className="size-[18px]" aria-hidden />
 							</span>
 						)}

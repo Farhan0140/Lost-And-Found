@@ -22,7 +22,7 @@ function Centered({ icon: Icon, title, text, children }) {
 						className="absolute inset-0 rounded-3xl bg-brand/30 blur-2xl"
 						aria-hidden
 					/>
-					<span className="relative grid size-20 place-items-center rounded-3xl bg-gradient-brand text-white animate-float">
+					<span className="relative grid size-20 place-items-center rounded-3xl bg-gradient-brand text-brand-ink animate-float">
 						<Icon className="size-9" aria-hidden />
 					</span>
 				</motion.div>

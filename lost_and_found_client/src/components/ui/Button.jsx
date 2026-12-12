@@ -6,21 +6,27 @@
  *
  * variant: primary (gradient + glow) · secondary · outline · ghost · danger · success
  * size:    sm · md · lg · icon
+ *
+ * Effects: lifts on hover and presses down like a key, a light sweeps across the
+ * primary button, and every click leaves a ripple where the pointer was.
  */
 
 import clsx from 'clsx';
 import { LoaderCircle } from 'lucide-react';
 import { motion } from 'motion/react';
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 
 const VARIANTS = {
+	// the inset shadow at the bottom is the "key edge" that makes the button look raised
 	primary:
-		'bg-gradient-brand text-brand-ink shadow-[0_8px_30px_-10px_var(--glow)] hover:shadow-[0_12px_40px_-8px_var(--glow)] hover:brightness-110',
-	secondary: 'bg-surface-2 text-ink hover:bg-surface-3 border border-line',
-	outline: 'border border-line-strong text-ink hover:bg-surface-2 hover:border-brand/60',
+		'bg-gradient-brand text-brand-ink shadow-[inset_0_-2px_0_rgba(0,0,0,0.18),0_8px_30px_-10px_var(--glow)] hover:shadow-[inset_0_-2px_0_rgba(0,0,0,0.18),0_14px_40px_-8px_var(--glow)] hover:brightness-110',
+	secondary:
+		'bg-surface-2 text-ink hover:bg-surface-3 border border-line shadow-[inset_0_-2px_0_var(--line)]',
+	outline:
+		'border border-line-strong text-ink hover:bg-surface-2 hover:border-brand hover:shadow-[0_0_0_3px_color-mix(in_oklab,var(--brand)_18%,transparent)]',
 	ghost: 'text-muted hover:text-ink hover:bg-surface-2',
-	danger: 'bg-bad text-white hover:brightness-110 shadow-[0_8px_24px_-12px_var(--bad)]',
-	success: 'bg-ok text-white hover:brightness-110',
+	danger: 'bg-bad text-white hover:brightness-110 shadow-[inset_0_-2px_0_rgba(0,0,0,0.2),0_8px_24px_-12px_var(--bad)]',
+	success: 'bg-ok text-white hover:brightness-110 shadow-[inset_0_-2px_0_rgba(0,0,0,0.2)]',
 };
 
 const SIZES = {
@@ -65,6 +71,26 @@ export const Button = forwardRef(function Button(
 
 	const isDisabled = disabled || loading;
 
+	// click ripples: { id, x, y, size } in pixels inside the button
+	const [ripples, setRipples] = useState([]);
+
+	const addRipple = (event) => {
+		const rect = event.currentTarget.getBoundingClientRect();
+		const size = Math.max(rect.width, rect.height) * 2.2;
+
+		// keyboard clicks have no position: start in the middle
+		const x = event.clientX ? event.clientX - rect.left : rect.width / 2;
+		const y = event.clientY ? event.clientY - rect.top : rect.height / 2;
+
+		const ripple = { id: `${Date.now()}-${Math.random()}`, x, y, size };
+
+		setRipples((list) => [...list.slice(-3), ripple]);
+	};
+
+	const removeRipple = (id) => setRipples((list) => list.filter((ripple) => ripple.id !== id));
+
+	const { onClick, ...rest } = props;
+
 	return (
 		<MotionComponent
 			ref={ref}
@@ -72,7 +98,13 @@ export const Button = forwardRef(function Button(
 			disabled={Component === 'button' ? isDisabled : undefined}
 			aria-disabled={isDisabled || undefined}
 			aria-busy={loading || undefined}
-			whileTap={isDisabled ? undefined : { scale: 0.97 }}
+			whileHover={isDisabled ? undefined : { y: -1.5 }}
+			whileTap={isDisabled ? undefined : { y: 1, scale: 0.97 }}
+			transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+			onClick={(event) => {
+				addRipple(event);
+				onClick?.(event);
+			}}
 			className={clsx(
 				'group relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden font-semibold',
 				'transition-[background,box-shadow,filter,border-color,color] duration-200',
@@ -81,8 +113,29 @@ export const Button = forwardRef(function Button(
 				isDisabled && 'pointer-events-none opacity-55',
 				className,
 			)}
-			{...props}
+			{...rest}
 		>
+			{/* ripples left by clicks */}
+			{ripples.map((ripple) => (
+				<span
+					key={ripple.id}
+					aria-hidden
+					onAnimationEnd={() => removeRipple(ripple.id)}
+					className={clsx(
+						'animate-ripple pointer-events-none absolute rounded-full',
+						variant === 'primary' || variant === 'danger' || variant === 'success'
+							? 'bg-white/45'
+							: 'bg-brand/30',
+					)}
+					style={{
+						left: ripple.x,
+						top: ripple.y,
+						width: ripple.size,
+						height: ripple.size,
+					}}
+				/>
+			))}
+
 			{/* light sweep across the primary button on hover */}
 			{variant === 'primary' && (
 				<span

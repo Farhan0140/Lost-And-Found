@@ -61,8 +61,9 @@ export function Timeline({ kind, status }) {
 								transition={{ delay: 0.1 + index * 0.08 }}
 								className={clsx(
 									'relative grid size-9 place-items-center rounded-full border-2 text-xs font-bold',
-									finished && 'border-transparent bg-gradient-brand text-white',
-									current && 'border-brand bg-surface text-brand',
+									finished &&
+										'border-transparent bg-gradient-brand text-brand-ink',
+									current && 'border-brand bg-surface text-brand-strong',
 									!finished && !current && 'border-line bg-surface text-subtle',
 								)}
 							>

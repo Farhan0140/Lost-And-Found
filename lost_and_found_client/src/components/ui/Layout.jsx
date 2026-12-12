@@ -42,7 +42,7 @@ export function PageHeader({ title, description, eyebrow, actions, back }) {
 			<div className="min-w-0">
 				{back}
 				{eyebrow && (
-					<p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-brand">
+					<p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-brand-strong">
 						{eyebrow}
 					</p>
 				)}

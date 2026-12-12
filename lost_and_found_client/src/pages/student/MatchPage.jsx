@@ -232,7 +232,7 @@ function CollectPanel({ match }) {
 							<motion.span
 								animate={{ y: [0, -6, 0] }}
 								transition={{ duration: 2, repeat: Infinity }}
-								className="grid size-20 place-items-center rounded-3xl bg-gradient-brand text-white shadow-[0_14px_40px_-12px_var(--glow)]"
+								className="grid size-20 place-items-center rounded-3xl bg-gradient-brand text-brand-ink shadow-[0_14px_40px_-12px_var(--glow)]"
 							>
 								<KeyRound className="size-9" aria-hidden />
 							</motion.span>

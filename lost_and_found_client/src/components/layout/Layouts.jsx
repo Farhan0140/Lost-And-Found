@@ -81,23 +81,26 @@ export function RequireAdmin({ children }) {
 	return children;
 }
 
-/** Fades + slides each page in when the route changes. */
+// Log in and register are one page with a sliding panel: switching between them
+// must not replay the page entrance.
+const AUTH_PATHS = ['/login', '/register'];
+
+/** Each page comes in from slightly below and tilted back in 3D, then settles flat. */
 function PageTransition({ children }) {
 	const location = useLocation();
 
+	const key = AUTH_PATHS.includes(location.pathname) ? 'auth' : location.pathname;
+
 	useEffect(() => {
 		window.scrollTo({ top: 0 });
-	}, [location.pathname]);
+	}, [key]);
 
+	// a CSS animation (styles/index.css: page-enter) leaves no transform behind when it
+	// ends, so fixed-position elements inside pages keep working
 	return (
-		<motion.div
-			key={location.pathname}
-			initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
-			animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-			transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-		>
+		<div key={key} className="page-enter">
 			{children}
-		</motion.div>
+		</div>
 	);
 }
 
@@ -142,7 +145,7 @@ function UserMenu() {
 				aria-expanded={open}
 				aria-label="Account menu"
 			>
-				<span className="grid size-8 place-items-center rounded-lg bg-gradient-brand text-xs font-bold text-white">
+				<span className="grid size-8 place-items-center rounded-lg bg-gradient-brand text-xs font-bold text-brand-ink">
 					{initials}
 				</span>
 				<ChevronDown
@@ -276,7 +279,7 @@ function TopBar({ links, right }) {
 										clsx(
 											'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold',
 											isActive
-												? 'bg-brand/10 text-brand'
+												? 'bg-brand/10 text-brand-strong'
 												: 'text-ink hover:bg-surface-2',
 										)
 									}
@@ -377,7 +380,7 @@ export function AppLayout() {
 				{/* floating "new report" button on phones */}
 				<Link
 					to="/reports/new"
-					className="fixed bottom-5 right-5 z-20 grid size-14 place-items-center rounded-2xl bg-gradient-brand text-white shadow-[0_12px_30px_-8px_var(--glow)] sm:hidden"
+					className="fixed bottom-5 right-5 z-20 grid size-14 place-items-center rounded-2xl bg-gradient-brand text-brand-ink shadow-[0_12px_30px_-8px_var(--glow)] sm:hidden"
 					aria-label="New report"
 				>
 					<Plus className="size-6" />
@@ -468,7 +471,7 @@ function AdminSidebar({ onNavigate }) {
 										<link.icon
 											className={clsx(
 												'relative size-4',
-												isActive && 'text-brand',
+												isActive && 'text-brand-strong',
 											)}
 										/>
 										<span className="relative flex-1">{link.label}</span>
@@ -505,7 +508,7 @@ export function AdminLayout() {
 				<aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-r border-line bg-surface lg:block">
 					<div className="flex h-16 items-center gap-2 border-b border-line px-5">
 						<Logo to="/admin" />
-						<span className="rounded-md bg-brand/12 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand">
+						<span className="rounded-md bg-brand/12 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-strong">
 							Admin
 						</span>
 					</div>

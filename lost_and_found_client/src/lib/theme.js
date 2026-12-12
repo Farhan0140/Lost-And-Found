@@ -22,7 +22,7 @@ function setDark(dark) {
 
 	document
 		.querySelector('meta[name="theme-color"]')
-		?.setAttribute('content', dark ? '#0b0b14' : '#f6f5fb');
+		?.setAttribute('content', dark ? '#0d1b2a' : '#ffffff');
 
 	try {
 		localStorage.setItem(KEY, dark ? 'dark' : 'light');

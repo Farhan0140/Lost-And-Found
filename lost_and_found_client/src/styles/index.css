@@ -16,66 +16,117 @@
    Tokens
    ───────────────────────────────────────────────────────────── */
 
+/*
+ * Light palette                     Dark palette
+ *   #ffffff  60%  page                #0d1b2a  60%  page
+ *   #f8fafc  15%  cards, panels       #1b2838  15%  cards, panels
+ *   #0ea5e9  10%  main colour         #1b998b  10%  main colour
+ *   #06b6d4   5%  highlights          #48cae4   5%  highlights
+ *   #0f172a   7%  text                #e0e1dd   7%  text
+ *   #64748b   3%  secondary text      #778da9   3%  secondary text, borders
+ *
+ * The bright main colours are for fills (buttons, badges, glows). Text in the main
+ * colour uses the "-strong" shades, so that it stays readable (contrast ≥ 4.5 : 1).
+ * Text on a main-colour fill is dark (--brand-ink), for the same reason.
+ */
+
 :root {
-	--canvas: #f6f5fb;
-	--surface: #ffffff;
-	--surface-2: #f0eef8;
-	--surface-3: #e6e3f2;
-	--line: #e2deef;
-	--line-strong: #cbc5e0;
+	--canvas: #ffffff;
+	--surface: #f8fafc;
+	--surface-2: #f1f5f9;
+	--surface-3: #e2e8f0;
+	--line: #e2e8f0;
+	--line-strong: #cbd5e1;
 
-	--ink: #15131f;
-	--muted: #5b5772;
-	--subtle: #8a86a0;
+	--ink: #0f172a;
+	--muted: #64748b;
+	--subtle: #7b8798;
 
-	--brand: #7c3aed;
-	--brand-2: #6d28d9;
-	--brand-ink: #ffffff;
-	--brand-soft: #ede7fe;
+	--brand: #0ea5e9;
+	--brand-2: #38bdf8;
+	--brand-ink: #0f172a;
+	--brand-soft: #e0f2fe;
+	--brand-strong: #0369a1;
 
-	--accent: #0891b2;
-	--accent-soft: #dff6fb;
+	--accent: #06b6d4;
+	--accent-soft: #cffafe;
+	--accent-strong: #0e7490;
 
-	--ok: #059669;
-	--warn: #d97706;
+	--ok: #15803d;
+	--warn: #b45309;
 	--bad: #dc2626;
 	--info: #2563eb;
 
-	--glow: rgba(124, 58, 237, 0.28);
-	--shadow: 0 1px 2px rgba(21, 19, 31, 0.06), 0 8px 24px -12px rgba(21, 19, 31, 0.18);
-	--grid-line: rgba(124, 58, 237, 0.07);
+	--glow: rgba(14, 165, 233, 0.32);
+	--glow-2: rgba(6, 182, 212, 0.22);
+	--shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.16);
+	--shadow-lift: 0 2px 4px rgba(15, 23, 42, 0.06), 0 22px 44px -18px rgba(14, 165, 233, 0.35);
+	--grid-line: rgba(14, 165, 233, 0.07);
+
+	/* the locker logo (public/logo-*.svg and the loading animation) */
+	--logo-body: #1b2838;
+	--logo-top: #2b3d54;
+	--logo-side: #0d1b2a;
+	--logo-door: #22344a;
+	--logo-slab: #1f3045;
+	--logo-handle: #cbd5e1;
+	--logo-kiosk: #13202e;
+	--logo-kside: #0a1520;
+	--logo-key: #34495f;
+	--logo-glow-0: #bae6fd;
+	--logo-glow-1: #0369a1;
+	--logo-spark: #ffffff;
+	--logo-shadow: 0.35;
 
 	color-scheme: light;
 }
 
 .dark {
-	--canvas: #0b0b14;
-	--surface: #13121f;
-	--surface-2: #1a1829;
-	--surface-3: #242138;
-	--line: #29263d;
-	--line-strong: #3a3653;
+	--canvas: #0d1b2a;
+	--surface: #1b2838;
+	--surface-2: #223246;
+	--surface-3: #2b3d54;
+	--line: #26374b;
+	--line-strong: #364b63;
 
-	--ink: #f1effa;
-	--muted: #a9a4c4;
-	--subtle: #77729a;
+	--ink: #e0e1dd;
+	--muted: #93a5bd;
+	--subtle: #778da9;
 
-	--brand: #8b5cf6;
-	--brand-2: #a78bfa;
-	--brand-ink: #ffffff;
-	--brand-soft: #241c45;
+	--brand: #1b998b;
+	--brand-2: #20b2a2;
+	--brand-ink: #0d1b2a;
+	--brand-soft: #10323c;
+	--brand-strong: #2ec4b0;
 
-	--accent: #22d3ee;
-	--accent-soft: #0c2a33;
+	--accent: #48cae4;
+	--accent-soft: #13334a;
+	--accent-strong: #48cae4;
 
-	--ok: #34d399;
+	--ok: #4ade80;
 	--warn: #fbbf24;
 	--bad: #f87171;
 	--info: #60a5fa;
 
-	--glow: rgba(139, 92, 246, 0.35);
+	--glow: rgba(27, 153, 139, 0.45);
+	--glow-2: rgba(72, 202, 228, 0.3);
 	--shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
-	--grid-line: rgba(139, 92, 246, 0.08);
+	--shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.35), 0 24px 48px -18px rgba(27, 153, 139, 0.5);
+	--grid-line: rgba(72, 202, 228, 0.06);
+
+	--logo-body: #d5dbe3;
+	--logo-top: #e9edf2;
+	--logo-side: #aab6c4;
+	--logo-door: #f4f6f8;
+	--logo-slab: #e0e5eb;
+	--logo-handle: #415a77;
+	--logo-kiosk: #e2e7ed;
+	--logo-kside: #c2ccd7;
+	--logo-key: #c2ccd7;
+	--logo-glow-0: #ffffff;
+	--logo-glow-1: #48cae4;
+	--logo-spark: #1b998b;
+	--logo-shadow: 0.22;
 
 	color-scheme: dark;
 }
@@ -96,9 +147,11 @@
 	--color-brand-2: var(--brand-2);
 	--color-brand-ink: var(--brand-ink);
 	--color-brand-soft: var(--brand-soft);
+	--color-brand-strong: var(--brand-strong);
 
 	--color-accent: var(--accent);
 	--color-accent-soft: var(--accent-soft);
+	--color-accent-strong: var(--accent-strong);
 
 	--color-ok: var(--ok);
 	--color-warn: var(--warn);
@@ -109,6 +162,7 @@
 	--font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
 	--shadow-card: var(--shadow);
+	--shadow-lift: var(--shadow-lift);
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -156,15 +210,162 @@ body {
 	-webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
+/* gradient text uses the readable "-strong" shades */
 @utility text-gradient {
-	background: linear-gradient(100deg, var(--brand) 10%, var(--accent) 90%);
+	background: linear-gradient(100deg, var(--brand-strong) 10%, var(--accent-strong) 90%);
 	-webkit-background-clip: text;
 	background-clip: text;
 	color: transparent;
 }
 
 @utility bg-gradient-brand {
-	background: linear-gradient(135deg, var(--brand) 0%, #6366f1 50%, var(--accent) 100%);
+	background: linear-gradient(135deg, var(--brand) 0%, var(--brand-2) 50%, var(--accent) 100%);
+}
+
+/*
+ * Spotlight edge: a glow on the border that follows the mouse.
+ * The element's own pointer handler sets --spot-x / --spot-y (lib/fx.js).
+ */
+@utility fx-spot {
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		padding: 1px;
+		border-radius: inherit;
+		pointer-events: none;
+		background: radial-gradient(
+			220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+			var(--accent),
+			color-mix(in oklab, var(--brand) 60%, transparent) 40%,
+			transparent 70%
+		);
+		mask:
+			linear-gradient(#000 0 0) content-box exclude,
+			linear-gradient(#000 0 0);
+		-webkit-mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		-webkit-mask-composite: xor;
+		opacity: 0;
+		transition: opacity 0.3s ease;
+	}
+
+	&:hover::before {
+		opacity: 1;
+	}
+}
+
+/* the expanding circle that a click leaves on a button */
+@keyframes ripple {
+	from {
+		transform: translate(-50%, -50%) scale(0);
+		opacity: 0.45;
+	}
+	to {
+		transform: translate(-50%, -50%) scale(1);
+		opacity: 0;
+	}
+}
+
+@utility animate-ripple {
+	animation: ripple 0.65s ease-out forwards;
+}
+
+/* ── the locker logo as a loading animation (components/ui/LockerLogo.jsx) ── */
+
+/* L1's door swings open and closed on its hinge (left edge of the opening) */
+@keyframes logo-door {
+	0%,
+	12% {
+		transform: scaleX(1) skewY(0deg);
+	}
+	38%,
+	62% {
+		transform: scaleX(-0.55) skewY(12deg);
+	}
+	88%,
+	100% {
+		transform: scaleX(1) skewY(0deg);
+	}
+}
+
+@keyframes logo-glow {
+	0%,
+	15%,
+	85%,
+	100% {
+		opacity: 0.25;
+	}
+	40%,
+	60% {
+		opacity: 1;
+	}
+}
+
+@keyframes logo-spark {
+	0%,
+	25%,
+	75%,
+	100% {
+		transform: scale(0) rotate(0deg);
+		opacity: 0;
+	}
+	45%,
+	55% {
+		transform: scale(1) rotate(90deg);
+		opacity: 1;
+	}
+}
+
+@keyframes logo-key {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.35;
+	}
+}
+
+@keyframes logo-float {
+	0%,
+	100% {
+		transform: translateY(0) rotateY(-8deg);
+	}
+	50% {
+		transform: translateY(-1.5px) rotateY(8deg);
+	}
+}
+
+.locker-logo-animated .logo-door {
+	transform-box: fill-box;
+	transform-origin: left center;
+	animation: logo-door 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.locker-logo-animated .logo-glow {
+	animation: logo-glow 2.4s ease-in-out infinite;
+}
+
+.locker-logo-animated .logo-spark {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: logo-spark 2.4s ease-in-out infinite;
+}
+
+.locker-logo-animated .logo-keys rect {
+	animation: logo-key 1.2s ease-in-out infinite;
+}
+
+.locker-logo-animated .logo-lcd {
+	animation: logo-key 0.8s steps(2, jump-none) infinite;
+}
+
+.locker-logo-animated {
+	animation: logo-float 3.2s ease-in-out infinite;
+	transform-style: preserve-3d;
 }
 
 @utility bg-grid {
@@ -198,7 +399,7 @@ body {
 		),
 		radial-gradient(
 			45% 40% at 60% 90%,
-			color-mix(in oklab, #6366f1 18%, transparent),
+			color-mix(in oklab, var(--brand-2) 18%, transparent),
 			transparent 70%
 		);
 	filter: blur(10px);
@@ -275,6 +476,25 @@ body {
 
 @utility animate-ping-soft {
 	animation: ping-soft 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* page entrance: from slightly below, tilted back in 3D, then flat (components/layout/Layouts.jsx) */
+@keyframes page-enter {
+	from {
+		opacity: 0;
+		transform: perspective(1200px) translateY(18px) rotateX(6deg) scale(0.985);
+		filter: blur(4px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+		filter: none;
+	}
+}
+
+.page-enter {
+	transform-origin: 50% 0;
+	animation: page-enter 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* Everything decorative stops for people who asked for less motion. */

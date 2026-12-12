@@ -193,7 +193,7 @@ export function ChoiceChip({ selected, onClick, children, disabled, aiSuggested,
 			<span
 				className={clsx(
 					'grid size-4 shrink-0 place-items-center rounded-[5px] border transition-colors',
-					selected ? 'border-brand bg-brand text-white' : 'border-line-strong',
+					selected ? 'border-brand bg-brand text-brand-ink' : 'border-line-strong',
 				)}
 			>
 				{selected && (
@@ -206,7 +206,7 @@ export function ChoiceChip({ selected, onClick, children, disabled, aiSuggested,
 			{children}
 
 			{aiSuggested && (
-				<span className="ml-0.5 rounded-md bg-accent/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-accent">
+				<span className="ml-0.5 rounded-md bg-accent/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-accent-strong">
 					AI
 				</span>
 			)}

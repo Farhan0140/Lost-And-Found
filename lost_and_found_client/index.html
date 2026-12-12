@@ -7,7 +7,7 @@
 			name="description"
 			content="SmartFind — campus lost-and-found with OTP smart lockers"
 		/>
-		<meta name="theme-color" content="#0b0b14" />
+		<meta name="theme-color" content="#0d1b2a" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,10 +33,304 @@
 				}
 			})();
 		</script>
+		<!-- First-load splash: the locker logo animates until the app has started (React replaces #root). -->
+		<style>
+			.boot {
+				position: fixed;
+				inset: 0;
+				display: grid;
+				place-items: center;
+				background: #ffffff;
+			}
+
+			.dark .boot {
+				background: #0d1b2a;
+			}
+
+			.boot svg {
+				width: 96px;
+				height: auto;
+			}
+		</style>
 	</head>
 
 	<body>
-		<div id="root"></div>
+		<div id="root">
+			<div class="boot" role="status" aria-label="Loading SmartFind">
+				<svg class="locker-logo-animated" viewBox="4 14 56 38" aria-hidden="true">
+					<defs>
+						<radialGradient id="boot-glow" cx=".45" cy=".35" r=".8">
+							<stop offset="0" style="stop-color: var(--logo-glow-0)" />
+							<stop offset="1" style="stop-color: var(--logo-glow-1)" />
+						</radialGradient>
+					</defs>
+					<g transform="translate(1.6 .2)">
+						<ellipse
+							cx="31"
+							cy="48.9"
+							rx="24"
+							ry="1.8"
+							style="fill: #000; fill-opacity: var(--logo-shadow)"
+						/>
+						<path d="M7.75 44.4h36.5l4-3h-36.5z" style="fill: var(--logo-top)" />
+						<path d="M44.25 44.4l4-3v3.2l-4 3z" style="fill: var(--logo-side)" />
+						<rect
+							x="7.75"
+							y="44.4"
+							width="36.5"
+							height="3.2"
+							rx="1"
+							style="fill: var(--logo-body)"
+						/>
+						<path d="M10 18h32l4-3H14z" style="fill: var(--logo-top)" />
+						<path d="M42 18l4-3v26.5l-4 3z" style="fill: var(--logo-side)" />
+						<rect
+							x="10"
+							y="18"
+							width="32"
+							height="26.5"
+							rx="1.2"
+							style="fill: var(--logo-body)"
+						/>
+						<rect
+							class="logo-glow"
+							x="11.2"
+							y="19.2"
+							width="14.2"
+							height="11.45"
+							rx=".8"
+							fill="url(#boot-glow)"
+						/>
+						<path
+							class="logo-spark"
+							d="M17.6 21.8l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"
+							style="fill: var(--logo-spark)"
+						/>
+						<g class="logo-door">
+							<rect
+								x="11.2"
+								y="19.2"
+								width="14.2"
+								height="11.45"
+								rx=".8"
+								style="fill: var(--logo-door)"
+							/>
+							<rect
+								x="12.9"
+								y="20.5"
+								width="7"
+								height="1"
+								rx=".5"
+								style="fill: var(--brand)"
+							/>
+							<rect
+								x="22.6"
+								y="22.6"
+								width=".9"
+								height="4.4"
+								rx=".45"
+								style="fill: var(--logo-handle)"
+							/>
+						</g>
+						<rect
+							x="26.9"
+							y="19.5"
+							width="13.6"
+							height="10.85"
+							rx=".9"
+							style="fill: var(--logo-door)"
+						/>
+						<rect
+							x="28.6"
+							y="20.8"
+							width="7"
+							height="1"
+							rx=".5"
+							style="fill: var(--accent)"
+						/>
+						<rect
+							x="37.6"
+							y="22.7"
+							width=".9"
+							height="4.4"
+							rx=".45"
+							style="fill: var(--logo-handle)"
+						/>
+						<circle cx="38.05" cy="28.6" r=".55" style="fill: var(--accent)" />
+						<rect
+							x="11.5"
+							y="32.15"
+							width="13.6"
+							height="10.85"
+							rx=".9"
+							style="fill: var(--logo-door)"
+						/>
+						<rect
+							x="13.2"
+							y="33.45"
+							width="7"
+							height="1"
+							rx=".5"
+							style="fill: #34d399"
+						/>
+						<rect
+							x="22.2"
+							y="35.35"
+							width=".9"
+							height="4.4"
+							rx=".45"
+							style="fill: var(--logo-handle)"
+						/>
+						<circle cx="22.65" cy="41.25" r=".55" style="fill: #34d399" />
+						<rect
+							x="26.9"
+							y="32.15"
+							width="13.6"
+							height="10.85"
+							rx=".9"
+							style="fill: var(--logo-door)"
+						/>
+						<rect
+							x="28.6"
+							y="33.45"
+							width="7"
+							height="1"
+							rx=".5"
+							style="fill: #60a5fa"
+						/>
+						<rect
+							x="37.6"
+							y="35.35"
+							width=".9"
+							height="4.4"
+							rx=".45"
+							style="fill: var(--logo-handle)"
+						/>
+						<circle cx="38.05" cy="41.25" r=".55" style="fill: #60a5fa" />
+						<path d="M44.4 18.5h9.5l3.6-2.8h-9.5z" style="fill: var(--logo-top)" />
+						<path d="M53.9 18.5l3.6-2.8v27.6l-3.6 3z" style="fill: var(--logo-kside)" />
+						<rect
+							x="44.4"
+							y="18.5"
+							width="9.5"
+							height="28.2"
+							rx="1.6"
+							style="fill: var(--logo-kiosk)"
+						/>
+						<rect x="45.6" y="20.4" width="7.1" height="4.2" rx=".6" fill="#06121a" />
+						<g class="logo-lcd">
+							<rect
+								x="46.4"
+								y="21.5"
+								width="5.5"
+								height=".75"
+								rx=".3"
+								fill="#48cae4"
+							/>
+							<rect x="46.9" y="23" width="4.5" height=".75" rx=".3" fill="#48cae4" />
+						</g>
+						<g class="logo-keys">
+							<rect
+								x="45.75"
+								y="26.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0s"
+							/>
+							<rect
+								x="48.3"
+								y="26.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.1s"
+							/>
+							<rect
+								x="50.85"
+								y="26.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.2s"
+							/>
+							<rect
+								x="45.75"
+								y="28.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.3s"
+							/>
+							<rect
+								x="48.3"
+								y="28.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.4s"
+							/>
+							<rect
+								x="50.85"
+								y="28.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.5s"
+							/>
+							<rect
+								x="45.75"
+								y="30.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.6s"
+							/>
+							<rect
+								x="48.3"
+								y="30.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.7s"
+							/>
+							<rect
+								x="50.85"
+								y="30.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.8s"
+							/>
+							<rect
+								x="45.75"
+								y="32.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 0.9s"
+							/>
+							<rect
+								x="48.3"
+								y="32.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--logo-key); animation-delay: 1s"
+							/>
+							<rect
+								x="50.85"
+								y="32.6"
+								width="1.7"
+								height="1.25"
+								rx=".35"
+								style="fill: var(--brand); animation-delay: 1.1s"
+							/>
+						</g>
+					</g>
+				</svg>
+			</div>
+		</div>
 		<script type="module" src="/src/main.jsx"></script>
 	</body>
 </html>

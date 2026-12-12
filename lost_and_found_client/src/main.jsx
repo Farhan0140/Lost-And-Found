@@ -6,6 +6,7 @@
  *   LiveUpdates           live "what changed" stream → refetches at once (lib/live.js)
  *   MotionConfig          respects "reduce motion" in the OS settings
  *   Toaster               toast messages (sonner)
+ *   CursorFollower        glow + ring that follow the mouse (desktop only)
  */
 
 import './styles/index.css';
@@ -18,6 +19,7 @@ import { RouterProvider } from 'react-router';
 import { Toaster } from 'sonner';
 
 import { router } from './App.jsx';
+import { CursorFollower } from './components/CursorFollower.jsx';
 import { AuthProvider } from './lib/auth.jsx';
 import { LiveUpdates } from './lib/live.js';
 import { cleanupOldPhotos } from './lib/photoStore.js';
@@ -49,6 +51,7 @@ createRoot(document.getElementById('root')).render(
 				<MotionConfig reducedMotion="user">
 					<RouterProvider router={router} />
 					<ThemedToaster />
+					<CursorFollower />
 				</MotionConfig>
 			</AuthProvider>
 		</QueryClientProvider>

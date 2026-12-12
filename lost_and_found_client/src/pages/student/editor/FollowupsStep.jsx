@@ -77,7 +77,7 @@ function Followup({ followup, index, answer, onChange, error }) {
 			<legend className="sr-only">{followup.text}</legend>
 
 			<p className="mb-3 font-semibold text-ink">
-				<span className="mr-2 inline-grid size-6 place-items-center rounded-lg bg-gradient-brand text-xs text-white">
+				<span className="mr-2 inline-grid size-6 place-items-center rounded-lg bg-gradient-brand text-xs text-brand-ink">
 					{index + 1}
 				</span>
 				{followup.text}
@@ -339,7 +339,7 @@ export function FollowupsStep({ report, photos, onBack, onNext, onIncomplete }) 
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex items-start gap-3">
-					<span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+					<span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-strong">
 						<MessageCircleQuestion className="size-5" aria-hidden />
 					</span>
 					<div>

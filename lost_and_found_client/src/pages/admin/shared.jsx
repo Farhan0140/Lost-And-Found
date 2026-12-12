@@ -42,8 +42,8 @@ export function useAdminAction({ success, method = 'post', onDone } = {}) {
 }
 
 const TONES = {
-	brand: 'from-brand/20 text-brand',
-	accent: 'from-accent/20 text-accent',
+	brand: 'from-brand/20 text-brand-strong',
+	accent: 'from-accent/20 text-accent-strong',
 	ok: 'from-ok/20 text-ok',
 	warn: 'from-warn/20 text-warn',
 	bad: 'from-bad/20 text-bad',

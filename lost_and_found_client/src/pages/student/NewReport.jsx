@@ -39,7 +39,7 @@ const KINDS = [
 			{ icon: Sparkles, text: 'Confirm a few details' },
 			{ icon: Lock, text: 'Drop it in a smart locker with a one-time code' },
 		],
-		gradient: 'bg-gradient-brand',
+		gradient: 'bg-gradient-brand text-brand-ink',
 		glow: 'bg-brand/25',
 	},
 	{
@@ -52,7 +52,7 @@ const KINDS = [
 			{ icon: Bell, text: 'Get notified the moment a match is found' },
 			{ icon: Lock, text: 'Collect it from the locker with your code' },
 		],
-		gradient: 'bg-gradient-to-br from-warn to-bad',
+		gradient: 'bg-gradient-to-br from-warn to-bad text-white',
 		glow: 'bg-warn/25',
 	},
 ];
@@ -177,7 +177,7 @@ export function NewReport() {
 
 									<span
 										className={clsx(
-											'relative grid size-16 place-items-center rounded-2xl text-white shadow-lg [transform:translateZ(50px)]',
+											'relative grid size-16 place-items-center rounded-2xl shadow-lg [transform:translateZ(50px)]',
 											item.gradient,
 										)}
 									>
@@ -198,7 +198,7 @@ export function NewReport() {
 													key={step.text}
 													className="flex items-center gap-3 text-sm text-ink/90"
 												>
-													<span className="grid size-8 shrink-0 place-items-center rounded-xl bg-surface-2 text-brand">
+													<span className="grid size-8 shrink-0 place-items-center rounded-xl bg-surface-2 text-brand-strong">
 														<StepIcon className="size-4" aria-hidden />
 													</span>
 													<span>
@@ -212,7 +212,7 @@ export function NewReport() {
 										})}
 									</ol>
 
-									<span className="relative mt-8 inline-flex items-center gap-2 font-semibold text-brand">
+									<span className="relative mt-8 inline-flex items-center gap-2 font-semibold text-brand-strong">
 										{busy ? 'Creating your draft…' : 'Start'}
 										<ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1.5" />
 									</span>

@@ -692,7 +692,8 @@ export function AdminZones() {
 							<tr key={zone.id} className={clsx(!zone.is_active && 'opacity-60')}>
 								<Cell>
 									<span className="inline-flex items-center gap-2 font-medium text-ink">
-										<MapPinned className="size-4 text-brand" /> {zone.name}
+										<MapPinned className="size-4 text-brand-strong" />{' '}
+										{zone.name}
 									</span>
 								</Cell>
 								<Cell className="text-muted">{zone.department}</Cell>

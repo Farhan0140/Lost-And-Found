@@ -62,7 +62,9 @@ function PathCard({ icon: Icon, title, text, badge, onClick, highlight }) {
 			<span
 				className={clsx(
 					'relative grid size-12 place-items-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6',
-					highlight ? 'bg-gradient-brand text-white' : 'bg-surface-2 text-brand',
+					highlight
+						? 'bg-gradient-brand text-brand-ink'
+						: 'bg-surface-2 text-brand-strong',
 				)}
 			>
 				<Icon className="size-6" aria-hidden />
@@ -72,7 +74,7 @@ function PathCard({ icon: Icon, title, text, badge, onClick, highlight }) {
 				<p className="flex items-center gap-2 text-lg font-bold text-ink">
 					{title}
 					{badge && (
-						<span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+						<span className="rounded-md bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent-strong">
 							{badge}
 						</span>
 					)}
@@ -268,7 +270,7 @@ function PhotoPath({ report, photos, setPhotos, onExtracted, onBack }) {
 				>
 					<div className="absolute inset-0 bg-grid opacity-40" aria-hidden />
 
-					<span className="relative grid size-16 place-items-center rounded-2xl bg-gradient-brand text-white shadow-[0_10px_30px_-10px_var(--glow)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-3">
+					<span className="relative grid size-16 place-items-center rounded-2xl bg-gradient-brand text-brand-ink shadow-[0_10px_30px_-10px_var(--glow)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-3">
 						{preparing ? (
 							<RefreshCw className="size-7 animate-spin" />
 						) : (
@@ -458,7 +460,7 @@ export function StartStep({
 						</div>
 
 						<p className="flex items-center gap-2 text-xs text-subtle">
-							<Sparkles className="size-3.5 text-accent" aria-hidden />
+							<Sparkles className="size-3.5 text-accent-strong" aria-hidden />
 							The AI only suggests — you check and correct every answer before
 							submitting.
 						</p>

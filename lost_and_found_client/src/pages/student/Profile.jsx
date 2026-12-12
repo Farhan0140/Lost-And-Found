@@ -157,7 +157,7 @@ export function Profile() {
 								initial={{ scale: 0.6, rotate: -20 }}
 								animate={{ scale: 1, rotate: 0 }}
 								transition={{ type: 'spring', stiffness: 200, damping: 14 }}
-								className="grid size-16 place-items-center rounded-2xl bg-gradient-brand text-xl font-extrabold text-white shadow-[0_12px_30px_-10px_var(--glow)]"
+								className="grid size-16 place-items-center rounded-2xl bg-gradient-brand text-xl font-extrabold text-brand-ink shadow-[0_12px_30px_-10px_var(--glow)]"
 							>
 								{initials}
 							</motion.span>

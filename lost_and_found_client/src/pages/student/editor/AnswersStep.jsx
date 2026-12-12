@@ -123,7 +123,7 @@ function Question({ question, index, answer, serverAnswer, error, onChange }) {
 
 			{aiText && answer?.text !== aiText && (
 				<p className="mt-2 flex items-center gap-1.5 text-xs text-subtle">
-					<Sparkles className="size-3.5 text-accent" /> AI read: “{aiText}”
+					<Sparkles className="size-3.5 text-accent-strong" /> AI read: “{aiText}”
 				</p>
 			)}
 
@@ -238,7 +238,7 @@ export function AnswersStep({ report, saver, serverErrors, onBack, onNext, onCha
 			{/* ── category header ── */}
 			<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2/40 p-4">
 				<div className="flex items-center gap-3">
-					<span className="grid size-11 place-items-center rounded-xl bg-gradient-brand text-white">
+					<span className="grid size-11 place-items-center rounded-xl bg-gradient-brand text-brand-ink">
 						<CategoryIcon className="size-5" aria-hidden />
 					</span>
 					<div>
@@ -265,8 +265,8 @@ export function AnswersStep({ report, saver, serverErrors, onBack, onNext, onCha
 					icon={Sparkles}
 					title={`The AI answered ${aiCount} question${aiCount === 1 ? '' : 's'}`}
 				>
-					Answers marked <b className="text-accent">AI</b> came from your photos. Please
-					check each one and fix anything that is wrong.
+					Answers marked <b className="text-accent-strong">AI</b> came from your photos.
+					Please check each one and fix anything that is wrong.
 				</Callout>
 			)}
 
@@ -315,7 +315,7 @@ export function AnswersStep({ report, saver, serverErrors, onBack, onNext, onCha
 											className={clsx(
 												'rounded-md px-2 py-0.5 text-xs font-medium transition-colors',
 												occurredOn === quick.value
-													? 'bg-brand text-white'
+													? 'bg-brand text-brand-ink'
 													: 'bg-surface-2 text-muted hover:text-ink',
 											)}
 										>
@@ -406,7 +406,7 @@ export function AnswersStep({ report, saver, serverErrors, onBack, onNext, onCha
 				>
 					<div className="flex flex-wrap items-center justify-between gap-4">
 						<div className="flex items-start gap-3">
-							<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+							<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-strong">
 								<Box className="size-5" aria-hidden />
 							</span>
 							<div>
