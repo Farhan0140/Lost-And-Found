@@ -14,7 +14,8 @@
  * result is what the SERVER decided: the LCD never confirms something the website does not.
  *
  * The website shows the same steps (lost_and_found_client/src/lib/lockerActivity.js, and
- * lost_and_found/src/modules/lockers/lockerActivity.js on the server). Change them together.
+ * lost_and_found/src/modules/lockers/lockerActivity.js on the server), and the other firmware
+ * folder has the same file. Change them all together.
  *
  *     lockerSteps.start(1, sessionId, "deposit", "L1");     // the bolt was just opened
  *     lockerSteps.update();                                 // every loop

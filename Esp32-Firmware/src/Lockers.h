@@ -13,6 +13,9 @@
  *   The SERVER decides from that whether a deposit worked or an item was collected —
  *   the firmware only reports what it sees.
  *
+ *   A restart never moves a bolt. Its position is remembered in flash (BoltMemory.h), and the
+ *   locker goes on from there: LOCKED, or UNLOCKED / OPEN. See begin().
+ *
  *   While OPEN: after `doorWarningMs` (45 s) the kiosk beeps; after `doorUnresolvedMs`
  *   (60 s) `door_open_too_long` is reported and staff have to look at it.
  *
@@ -24,6 +27,7 @@
 
 #include <Arduino.h>
 
+#include "ServoAngles.h"
 #include "config.h"
 
 enum class LockerState : uint8_t {
@@ -38,7 +42,10 @@ const char *lockerStateName(LockerState state);
 
 class Lockers {
 public:
-	/** Sets up pins + servo driver, puts every locker in a safe state, reports a `boot` event. */
+	/**
+	 * Reads the switches and the remembered bolt positions, reports a `boot` event.
+	 * Moves NO servo: only unlock() and the staff commands below start a movement.
+	 */
 	void begin();
 
 	/** Call every loop: reads sensors, runs the state machines, switches servos off. */
@@ -54,7 +61,17 @@ public:
 	/** Setup portal: move a servo without touching the state machine. */
 	void testServo(uint8_t slot, bool unlocked);
 
-	bool servoDriverFound() const { return driverFound; }
+	// ── staff commands from the website ──────────────────────
+	// Both return false (with `message`) while someone is using the locker.
+
+	/** Moves the bolt to try it out (on = unlocked). Ends by itself after SERVO_TEST_MS. */
+	bool servoTest(uint8_t slot, bool on, char *message, size_t messageSize);
+
+	/** Saves new angles in flash, and moves the bolt to where they put it. */
+	bool setServoAngles(uint8_t slot, int locked, int unlocked, char *message, size_t messageSize);
+
+	/** True once after a servo stopped moving: the moment to repair a garbled LCD. */
+	bool takeServoStopped();
 
 	// ── what the kiosk shows ─────────────────────────────────
 
@@ -65,6 +82,7 @@ public:
 
 	/** True while a door has been open longer than the warning time. */
 	bool anyDoorWarning() const;
+	bool doorWarning(uint8_t slot) const;
 
 	/** Writes e.g. "L1 L3" (server labels) of the lockers whose door is open. "" = none. */
 	void openDoorLabels(char *out, size_t size) const;
@@ -86,7 +104,6 @@ private:
 
 	struct Locker {
 		uint8_t slot = 0;           // 1-based
-		uint8_t servoChannel = 0;
 
 		Input door;                 // active = door CLOSED
 		Input item;                 // active = item PRESENT (switch pressed)
@@ -95,8 +112,18 @@ private:
 		uint32_t stateSince = 0;
 
 		bool servoLocked = true;
+		bool savedLocked = true;    // what BoltMemory has in flash
 		uint32_t servoMovedAt = 0;
 		bool servoPowered = false;
+		ServoAngles angles;
+
+		bool testing = false;       // a servo test from the website is running
+		uint32_t testStartedAt = 0;
+		bool lockedBeforeTest = true;
+
+		// The kiosk restarted while this bolt was unlocked. Nobody is using the locker, and it
+		// is not locked by a timer: it waits for the server, or for its door to be used.
+		bool unlockedAtStart = false;
 
 		char sessionId[40] = "";
 
@@ -109,13 +136,19 @@ private:
 	};
 
 	Locker lockers[LOCKER_COUNT];
-	bool driverFound = false;
+
+	bool servoStopped = false;
 
 	Locker *find(uint8_t slot);
 	const Locker *find(uint8_t slot) const;
 
 	void enter(Locker &locker, LockerState next);
+	void startFrom(Locker &locker, uint32_t now);
 	void moveServo(Locker &locker, bool locked);
+	void rememberBolt(Locker &locker);
+	void endServoTest(Locker &locker);
+	void reportServo(const Locker &locker);
+	bool inUse(const Locker &locker) const;
 	void lockAndSettle(Locker &locker);
 	void reportSettled(Locker &locker);
 	void publishSnapshot(const Locker &locker);

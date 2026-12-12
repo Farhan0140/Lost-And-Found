@@ -236,18 +236,19 @@ body {
 		border-radius: inherit;
 		pointer-events: none;
 		background: radial-gradient(
-			220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-			var(--accent),
-			color-mix(in oklab, var(--brand) 60%, transparent) 40%,
+			200px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+			color-mix(in oklab, var(--accent) 55%, transparent),
+			color-mix(in oklab, var(--brand) 20%, transparent) 40%,
 			transparent 70%
 		);
-		mask:
-			linear-gradient(#000 0 0) content-box exclude,
-			linear-gradient(#000 0 0);
-		-webkit-mask:
-			linear-gradient(#000 0 0) content-box,
-			linear-gradient(#000 0 0);
-		-webkit-mask-composite: xor;
+		/*
+		 * Only the 1px border ring shows: the inner (content-box) layer is cut out of the full
+		 * layer. Written as longhands, because the CSS minifier merged the shorthand version
+		 * into one that lost the cut-out and painted a disc over the whole card.
+		 */
+		mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+		mask-clip: content-box, border-box;
+		mask-composite: exclude;
 		opacity: 0;
 		transition: opacity 0.3s ease;
 	}

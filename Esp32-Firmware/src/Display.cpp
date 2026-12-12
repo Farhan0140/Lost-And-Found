@@ -2,6 +2,7 @@
 
 #include <Wire.h>
 
+#include "I2cBus.h"
 #include "Log.h"
 
 Display display;
@@ -20,28 +21,22 @@ static const uint8_t CMD_CLEAR = 0x01;
 static const uint8_t CMD_HOME = 0x02;            // also undoes a shifted screen
 static const uint8_t CMD_WRITE_LEFT_TO_RIGHT = 0x06;
 static const uint8_t CMD_SCREEN_ON = 0x0C;       // no cursor, no blinking
-static const uint8_t CMD_4_BIT_2_LINES = 0x28;   // a 20×4 LCD is a 40×2 one inside
+static const uint8_t CMD_4_BIT_2_LINES = 0x28;
 static const uint8_t CMD_SET_POSITION = 0x80;
 
-// Because it is 40×2 inside, lines 3 and 4 are the second half of lines 1 and 2.
+// A 20×4 LCD keeps row 3 after row 1 and row 4 after row 2 in its memory.
 static const uint8_t ROW_START[LCD_ROWS] = {0x00, 0x40, 0x14, 0x54};
 
 // ─────────────────────────────────────────────────────────────
 //  Finding and starting the LCD
 // ─────────────────────────────────────────────────────────────
 
-static bool i2cDevicePresent(uint8_t address) {
-	Wire.beginTransmission(address);
-
-	return Wire.endTransmission() == 0;
-}
-
 /** The two usual addresses first, then every other one a PCF8574 / PCF8574A can have. */
 bool Display::find() {
 	static const uint8_t USUAL[] = {0x27, 0x3F};
 
 	for (const uint8_t candidate : USUAL) {
-		if (i2cDevicePresent(candidate)) {
+		if (i2cBus::present(candidate)) {
 			address = candidate;
 			return true;
 		}
@@ -50,7 +45,12 @@ bool Display::find() {
 	for (uint8_t candidate = 0x20; candidate <= 0x3F; candidate++) {
 		const bool possible = candidate <= 0x27 || candidate >= 0x38;
 
-		if (possible && i2cDevicePresent(candidate)) {
+		// Every try on a blocked bus costs 50 ms, and the keypad would feel it.
+		if (!i2cBus::working()) {
+			return false;
+		}
+
+		if (possible && i2cBus::present(candidate)) {
 			address = candidate;
 			return true;
 		}
@@ -139,16 +139,18 @@ bool Display::synchronise() {
 // ─────────────────────────────────────────────────────────────
 
 void Display::show(const char *line0, const char *line1, const char *line2, const char *line3) {
-	const char *wanted[LCD_ROWS] = {line0, line1, line2, line3};
+	const char *wanted[SCREEN_LINES] = {line0, line1, line2, line3};
 
-	for (uint8_t row = 0; row < LCD_ROWS; row++) {
+	for (uint8_t line = 0; line < SCREEN_LINES; line++) {
 		char fitted[LCD_COLUMNS + 1];
-		fit(fitted, wanted[row] ? wanted[row] : "");
+		fit(fitted, wanted[line] ? wanted[line] : "");
 
-		if (strcmp(fitted, lines[row]) != 0) {
-			strlcpy(lines[row], fitted, sizeof(lines[row]));
-			dirty[row] = true;
+		if (strcmp(fitted, lines[line]) == 0) {
+			continue;
 		}
+
+		strlcpy(lines[line], fitted, sizeof(lines[line]));
+		dirty[line] = true;
 	}
 
 	drawDirtyLines();
@@ -179,8 +181,13 @@ void Display::update() {
 		}
 
 		markAllDirty();
-		drawDirtyLines();
 	}
+
+	drawDirtyLines();
+}
+
+void Display::refreshSoon() {
+	lastRefreshAt = millis() - LCD_REFRESH_MS;
 }
 
 void Display::drawDirtyLines() {
@@ -261,8 +268,10 @@ void Display::center(char *out, const char *text) {
 // ─────────────────────────────────────────────────────────────
 
 bool Display::sendLine(uint8_t row) {
+	const char *text = lines[row];
+
 	return sendCommand(CMD_SET_POSITION | ROW_START[row]) &&
-		sendBytes(true, reinterpret_cast<const uint8_t *>(lines[row]), LCD_COLUMNS);
+		sendBytes(true, reinterpret_cast<const uint8_t *>(text), LCD_COLUMNS);
 }
 
 bool Display::sendCommand(uint8_t command) {
@@ -270,7 +279,7 @@ bool Display::sendCommand(uint8_t command) {
 }
 
 /**
- * One I²C message for the whole text: a line takes about 8 ms. (At 100 kHz one I²C byte
+ * One I²C message for the whole text: a line takes about 7 ms. (At 100 kHz one I²C byte
  * takes 90 µs, which is also the pause the LCD needs between characters.)
  *
  * A line is 1 + 4 × 20 = 81 bytes; Wire's buffer holds 128.
@@ -291,7 +300,7 @@ bool Display::sendBytes(bool isText, const uint8_t *bytes, size_t count) {
 		Wire.write(static_cast<uint8_t>(low | control));
 	}
 
-	return Wire.endTransmission() == 0;
+	return i2cBus::finish();
 }
 
 /** Half a byte: only for synchronise(). */
@@ -303,5 +312,5 @@ bool Display::sendNibble(uint8_t nibble) {
 	Wire.write(static_cast<uint8_t>(value | BIT_ENABLE));
 	Wire.write(value);
 
-	return Wire.endTransmission() == 0;
+	return i2cBus::finish();
 }

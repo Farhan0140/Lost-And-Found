@@ -4,18 +4,17 @@
  *
  * Pin map (approved in REVIEW_ANSWERS.md):
  *
- *   I²C SDA / SCL (LCD + PCA9685) ... 21 / 22
+ *   I²C SDA / SCL (LCD) ............. 21 / 22
  *   Keypad rows ..................... 32, 33, 25, 26
  *   Keypad columns .................. 27, 14, 13        (3×4 keypad, no A–D column)
  *   Door switches L1, L2 ............ 4, 16             (switch to GND, internal pull-up)
  *   Item switches L1, L2 ............ 5, 15             (switch to GND, internal pull-up)
  *
  * Board labels on a 30-pin DevKit:  GPIO 16 = RX2,  17 = TX2,  36 = VP,  39 = VN,  others = D<number>.
- * Still free: D35. Avoid RX0 / TX0 (GPIO 3 / 1): they are the USB serial port (upload + log).
+ * Still free: D18, VP, VN, D34, D35 (VP, VN, D34, D35 are inputs only). Avoid RX0 / TX0 (GPIO 3 / 1): they are the USB serial port (upload + log).
  *   Buzzer (active) ................. 19
  *   Setup button .................... 23                (to GND, internal pull-up)
- *   Status LED ...................... 2                 (onboard)
- *   Servos L1, L2 ................... PCA9685 channels 0–1
+ *   Servo signals L1, L2 ............ 17, 2             (TX2, D2)
  */
 
 #pragma once
@@ -41,7 +40,9 @@ constexpr uint8_t DOOR_PINS[LOCKER_COUNT] = {4, 16};   // D4, RX2
 // 10 kΩ resistor to 3.3 V, or it reads random values.
 constexpr uint8_t ITEM_PINS[LOCKER_COUNT] = {5, 15};   // D5, D15
 
-constexpr uint8_t SERVO_CHANNELS[LOCKER_COUNT] = {0, 1};
+// Servo signal (orange wire). Must be pins that can be outputs. Not D12: the ESP32 may not
+// start if something holds it HIGH. D2 is also the onboard LED: it flickers when L2 moves.
+constexpr uint8_t SERVO_PINS[LOCKER_COUNT] = {17, 2};   // TX2, D2
 
 // Door switch: pressed (connected to GND → LOW) when the door is CLOSED.
 constexpr int DOOR_CLOSED_LEVEL = LOW;
@@ -50,16 +51,23 @@ constexpr int DOOR_CLOSED_LEVEL = LOW;
 constexpr int ITEM_PRESENT_LEVEL = LOW;
 
 // ─────────────────────────────────────────────────────────────
-//  Servos (SG90 on a PCA9685, 50 Hz)
+//  Servos (SG90, wired straight to the ESP32)
 // ─────────────────────────────────────────────────────────────
 
-constexpr uint8_t PCA9685_ADDRESS = 0x40;
 constexpr uint16_t SERVO_MIN_US = 500;   // pulse for 0°
 constexpr uint16_t SERVO_MAX_US = 2400;  // pulse for 180°
 
-// Angles of the sliding bolt. Test with the "servo test" in the setup portal and adjust.
+// Angles of the sliding bolt, until other ones are saved from the website
+// (Admin → Servo setup). Saved angles live in flash, see ServoAngles.h.
 constexpr uint8_t SERVO_LOCKED_ANGLE = 10;
 constexpr uint8_t SERVO_UNLOCKED_ANGLE = 110;
+
+// The two angles must be at least this far apart, or the bolt would hardly move.
+constexpr uint8_t SERVO_MIN_TRAVEL = 10;
+
+// A servo test started on the website ends by itself after this long: a bolt that the test
+// unlocked is locked again, so a forgotten test never leaves a locker unlocked.
+constexpr uint32_t SERVO_TEST_MS = 60000;
 
 // How long the servo needs to reach its position before its signal is switched off.
 // Switching off stops SG90 buzzing / heating; the bolt stays where it is.
@@ -78,11 +86,14 @@ constexpr uint8_t KEYPAD_COLUMN_PINS[3] = {27, 14, 13};
 
 constexpr uint8_t BUZZER_PIN = 19;
 constexpr uint8_t SETUP_BUTTON_PIN = 23;
-constexpr uint8_t STATUS_LED_PIN = 2;
 
 // LCD 20×4 with I²C backpack: the address is found automatically (usually 0x27 or 0x3F).
 constexpr uint8_t LCD_COLUMNS = 20;
 constexpr uint8_t LCD_ROWS = 4;
+
+// Every screen has four lines, all on the LCD at once. The texts are the same as in the
+// 16×2 firmware (at most 16 characters), so the website's LCD lines match both kiosks.
+constexpr uint8_t SCREEN_LINES = LCD_ROWS;
 
 // The LCD is re-synchronised and redrawn this often, so a screen garbled by electrical noise
 // (servos!) repairs itself. Not visible while everything is fine.

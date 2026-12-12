@@ -1,9 +1,9 @@
 #include "Kiosk.h"
 
-#include <Keypad.h>
-
 #include "Buzzer.h"
 #include "Display.h"
+#include "Keys.h"
+#include "LockerSteps.h"
 #include "Lockers.h"
 #include "Log.h"
 #include "Shared.h"
@@ -11,35 +11,13 @@
 
 Kiosk kiosk;
 
-// ─────────────────────────────────────────────────────────────
-//  Keypad (3 columns × 4 rows)
-// ─────────────────────────────────────────────────────────────
-
-static char KEYS[4][3] = {
-	{'1', '2', '3'},
-	{'4', '5', '6'},
-	{'7', '8', '9'},
-	{'*', '0', '#'},
-};
-
-// The Keypad library wants non-const byte arrays.
-static byte rowPins[4] = {KEYPAD_ROW_PINS[0], KEYPAD_ROW_PINS[1], KEYPAD_ROW_PINS[2], KEYPAD_ROW_PINS[3]};
-static byte columnPins[3] = {KEYPAD_COLUMN_PINS[0], KEYPAD_COLUMN_PINS[1], KEYPAD_COLUMN_PINS[2]};
-
-static Keypad keypad(makeKeymap(KEYS), rowPins, columnPins, 4, 3);
-
 // How long to wait for the network task before giving up on a code.
 static const uint32_t CHECK_TIMEOUT_MS = HTTP_TIMEOUT_MS * 2 + 2000;
-
-// Success messages stay a little longer — people are reading where to put the item.
-static const uint32_t SUCCESS_SHOW_MS = MESSAGE_SHOW_MS * 2;
 
 // While a door is past the warning time, beep this often.
 static const uint32_t WARNING_REPEAT_MS = 5000;
 
 void Kiosk::begin() {
-	keypad.setDebounceTime(20);
-
 	screen = Screen::Idle;
 	draw();
 }
@@ -49,7 +27,7 @@ void Kiosk::begin() {
 // ─────────────────────────────────────────────────────────────
 
 void Kiosk::update() {
-	const char key = keypad.getKey();
+	const char key = keys::read();
 
 	if (key) {
 		handleKey(key);
@@ -57,6 +35,7 @@ void Kiosk::update() {
 
 	handleVerifyResult();
 	handleCommands();
+	handleLockerSteps();
 
 	const uint32_t now = millis();
 
@@ -74,7 +53,7 @@ void Kiosk::update() {
 		LOG("KIOSK", "no answer for the code — giving up");
 
 		buzzer.play(Buzzer::Error);
-		showMessage(MESSAGE_SHOW_MS, "Server unreachable", "Please try again", "in a minute.", "");
+		showMessage(MESSAGE_SHOW_MS, "No server answer", "Please try again", "in a minute.", "");
 	}
 
 	if (screen == Screen::Message && static_cast<int32_t>(now - messageUntil) >= 0) {
@@ -150,7 +129,7 @@ void Kiosk::submitCode() {
 		LOG("KIOSK", "code typed but the kiosk is %s", linkName(shared::status.link()));
 
 		buzzer.play(Buzzer::Error);
-		showMessage(MESSAGE_SHOW_MS, "Kiosk is offline", "Codes can't be", "checked right now.", "Please try later.");
+		showMessage(MESSAGE_SHOW_MS, "Kiosk is offline", "Try again later.", "Codes can't be", "checked now.");
 
 		codeLength = 0;
 		code[0] = '\0';
@@ -198,12 +177,11 @@ void Kiosk::handleVerifyResult() {
 		}
 	}
 
-	char line0[32];
 	char line1[32];
 
 	if (result.networkError) {
 		buzzer.play(Buzzer::Error);
-		showMessage(MESSAGE_SHOW_MS, "Server unreachable", "Please try again", "in a minute.", "");
+		showMessage(MESSAGE_SHOW_MS, "No server answer", "Please try again", "in a minute.", "");
 
 		return;
 	}
@@ -222,15 +200,9 @@ void Kiosk::handleVerifyResult() {
 
 		buzzer.play(Buzzer::Success);
 
-		const char *label = result.lockerLabel[0] ? result.lockerLabel : "?";
-
-		snprintf(line0, sizeof(line0), "Locker %s is open", label);
-
-		if (strcmp(result.action, "collect") == 0) {
-			showMessage(SUCCESS_SHOW_MS, line0, "Take your item and", "close the door.", "Thank you!");
-		} else {
-			showMessage(SUCCESS_SHOW_MS, line0, "Put the item inside", "and close the door.", "Thank you!");
-		}
+		// From here on the LCD follows the door and the item, see handleLockerSteps().
+		lockerSteps.start(result.slot, result.sessionId, result.action, result.lockerLabel);
+		screen = Screen::Idle;
 
 		return;
 	}
@@ -245,12 +217,12 @@ void Kiosk::handleVerifyResult() {
 	}
 
 	if (strcmp(result.reason, "EXPIRED") == 0) {
-		showMessage(MESSAGE_SHOW_MS, "This code expired", "Get a new code in", "the SmartFind app.", "");
+		showMessage(MESSAGE_SHOW_MS, "Code expired", "Get a new one in", "the SmartFind", "app.");
 		return;
 	}
 
 	if (strcmp(result.reason, "LOCKER_BUSY") == 0) {
-		showMessage(MESSAGE_SHOW_MS, "Locker is busy", "Please try again", "later or ask staff.", "");
+		showMessage(MESSAGE_SHOW_MS, "Locker is busy", "Please try again", "later, or ask", "staff.");
 		return;
 	}
 
@@ -261,7 +233,7 @@ void Kiosk::handleVerifyResult() {
 		line1[0] = '\0';
 	}
 
-	showMessage(MESSAGE_SHOW_MS, "Wrong code", line1, "Check the code and", "try again.");
+	showMessage(MESSAGE_SHOW_MS, "Wrong code", line1, "Check the code,", "then try again.");
 }
 
 void Kiosk::handleCommands() {
@@ -280,6 +252,8 @@ void Kiosk::handleCommands() {
 		ack.ok = lockers.unlock(command.slot, nullptr, ack.message, sizeof(ack.message));
 
 		if (ack.ok) {
+			lockerSteps.stop(command.slot);
+
 			char label[8];
 			char line0[32];
 
@@ -289,6 +263,13 @@ void Kiosk::handleCommands() {
 			buzzer.play(Buzzer::Success);
 			showMessage(MESSAGE_SHOW_MS, line0, "by staff.", "", "");
 		}
+	} else if (strcmp(command.type, "servo_test") == 0) {
+		ack.ok = lockers.servoTest(command.slot, command.on, ack.message, sizeof(ack.message));
+		buzzer.play(ack.ok ? Buzzer::Key : Buzzer::Error);
+	} else if (strcmp(command.type, "servo_angles") == 0) {
+		ack.ok = lockers.setServoAngles(command.slot, command.lockedAngle, command.unlockedAngle,
+			ack.message, sizeof(ack.message));
+		buzzer.play(ack.ok ? Buzzer::Key : Buzzer::Error);
 	} else {
 		LOG("KIOSK", "unknown command type \"%s\"", command.type);
 
@@ -299,6 +280,25 @@ void Kiosk::handleCommands() {
 	if (xQueueSend(shared::commandAcks, &ack, pdMS_TO_TICKS(50)) != pdTRUE) {
 		// The server resends unacknowledged commands; a repeated force_open is harmless.
 		LOG("KIOSK", "ack queue full — the server will resend the command");
+	}
+}
+
+/** A new step at an open locker: show it at once, unless someone is typing a code. */
+void Kiosk::handleLockerSteps() {
+	lockerSteps.update();
+
+	if (!lockerSteps.takeChanged()) {
+		return;
+	}
+
+	if (lockerSteps.step() == LockerSteps::Step::Done) {
+		buzzer.play(Buzzer::Success);
+	} else if (lockerSteps.step() == LockerSteps::Step::Failed) {
+		buzzer.play(Buzzer::Error);
+	}
+
+	if (screen == Screen::Message && lockerSteps.active()) {
+		screen = Screen::Idle;
 	}
 }
 
@@ -317,36 +317,47 @@ void Kiosk::showMessage(uint32_t forMs, const char *line0, const char *line1, co
 }
 
 void Kiosk::draw() {
-	char status[21];
+	char status[LCD_COLUMNS + 1];
 	statusLine(status, sizeof(status));
 
 	// Keypad locked after too many wrong codes: countdown, over everything else
-	// (except a success message that is still showing).
+	// (except a message that is still showing, and the steps of a person at an open locker).
 	const uint32_t lockedFor = shared::status.kioskLockedForSeconds();
 
-	if (lockedFor > 0 && screen != Screen::Message && screen != Screen::Checking) {
+	const bool guiding = screen == Screen::Idle && lockerSteps.active();
+	const bool locked = lockedFor > 0 && !guiding && screen != Screen::Message && screen != Screen::Checking;
+
+	if (locked) {
 		char countdown[32];
-		snprintf(countdown, sizeof(countdown), "Try again in %lu:%02lu",
+		snprintf(countdown, sizeof(countdown), "Retry in %lu:%02lu",
 			static_cast<unsigned long>(lockedFor / 60),
 			static_cast<unsigned long>(lockedFor % 60));
 
-		display.show("Too many wrong codes", "Keypad locked.", countdown, status);
+		display.show("Too many errors", "Keypad locked.", countdown, status);
 
 		return;
 	}
 
 	switch (screen) {
 		case Screen::Idle: {
-			char title[21];
-			Display::center(title, "SmartFind Lockers");
+			if (guiding) {
+				char lines[SCREEN_LINES][LCD_COLUMNS + 1];
+				lockerSteps.screen(lines);
 
-			display.show(title, "Enter your 6-digit", "code, then press #", status);
+				display.show(lines[0], lines[1], lines[2], lines[3]);
+				break;
+			}
+
+			char title[LCD_COLUMNS + 1];
+			Display::center(title, "SmartFind");
+
+			display.show(title, "Enter your code", "6 digits, then #", status);
 			break;
 		}
 
 		case Screen::Typing: {
-			// "Code:  1 2 3 _ _ _"
-			char digits[21] = "Code: ";
+			// "   1 2 3 _ _ _"
+			char digits[LCD_COLUMNS + 1] = "  ";
 			size_t used = strlen(digits);
 
 			for (uint8_t index = 0; index < 6; index++) {
@@ -356,18 +367,18 @@ void Kiosk::draw() {
 
 			digits[used] = '\0';
 
-			display.show("", digits, "* delete    # enter", status);
+			display.show("Code, then #:", digits, "* del    # enter", status);
 			break;
 		}
 
 		case Screen::Checking: {
 			// "Checking code", then 0–3 dots
 			static const char *const DOTS[] = {"", ".", "..", "..."};
-			char line[21];
+			char line[LCD_COLUMNS + 1];
 
 			snprintf(line, sizeof(line), "Checking code%s", DOTS[(millis() / 400) % 4]);
 
-			display.show("", line, "Please wait", status);
+			display.show(line, "Please wait", "", status);
 			break;
 		}
 
@@ -395,7 +406,7 @@ void Kiosk::statusLine(char *out, size_t size) {
 				snprintf(out, size, "! Server offline");
 				break;
 			case Link::NotAuthorized:
-				snprintf(out, size, "! Kiosk not allowed");
+				snprintf(out, size, "! Not allowed");
 				break;
 			default:
 				snprintf(out, size, "!");
@@ -426,15 +437,16 @@ void Kiosk::beepForOpenDoors() {
 		lastWarningBeepAt = now;
 		buzzer.play(Buzzer::Warning);
 
-		// Show the warning too, unless someone is typing a code right now.
-		if (screen == Screen::Idle) {
+		// Show the warning too, unless someone is typing a code right now, or the LCD is
+		// already guiding the person at the locker.
+		if (screen == Screen::Idle && !lockerSteps.active()) {
 			char open[16];
 			char line1[32];
 
 			lockers.openDoorLabels(open, sizeof(open));
-			snprintf(line1, sizeof(line1), "Door open: %s", open);
+			snprintf(line1, sizeof(line1), "Open: %s", open);
 
-			showMessage(WARNING_REPEAT_MS - 500, "Please close the", line1, "door completely.", "");
+			showMessage(WARNING_REPEAT_MS - 500, "Close door fully", line1, "", "");
 		}
 	}
 }

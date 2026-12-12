@@ -36,6 +36,9 @@ namespace network {
 	static char seenCommandIds[SEEN_COMMANDS][40] = {};
 	static uint8_t seenCommandNext = 0;
 
+	// What the first poll after a start brings is from before the restart.
+	static bool polledOnce = false;
+
 	// Acks that could not be sent yet (server unreachable).
 	static const uint8_t PENDING_ACKS = 4;
 	static CommandAck pendingAcks[PENDING_ACKS];
@@ -364,6 +367,18 @@ namespace network {
 
 		shared::events.remove(acked, ackedCount);
 
+		// Item stored / collected, or not: the LCD tells the person at the locker.
+		for (JsonObject session : answer["sessions"].as<JsonArray>()) {
+			SessionResult ended;
+
+			strlcpy(ended.sessionId, session["sessionId"] | "", sizeof(ended.sessionId));
+			ended.ok = session["ok"] | false;
+
+			LOG("NET", "locker session %.8s… ended: %s", ended.sessionId, session["result"] | "?");
+
+			xQueueSend(shared::sessionResults, &ended, 0);
+		}
+
 		LOG("NET", "sent %u event(s), %u acknowledged, %u waiting", count, ackedCount, shared::events.size());
 	}
 
@@ -375,6 +390,28 @@ namespace network {
 		}
 
 		return false;
+	}
+
+	static void rememberCommand(const char *id) {
+		strlcpy(seenCommandIds[seenCommandNext], id, sizeof(seenCommandIds[0]));
+		seenCommandNext = (seenCommandNext + 1) % SEEN_COMMANDS;
+	}
+
+	/**
+	 * A command that was waiting while the kiosk was off, or whose ack got lost in the restart.
+	 * It may have been executed already, and nobody expects it any more: running it now would
+	 * open a locker because of a restart. Staff see that it failed and can send it again.
+	 */
+	static void refuseOldCommand(const char *id, const char *type, uint8_t slot) {
+		LOG("NET", "command %s for slot %u (%.8s…) is from before the restart — refused", type, slot, id);
+
+		CommandAck ack;
+
+		strlcpy(ack.id, id, sizeof(ack.id));
+		ack.ok = false;
+		strlcpy(ack.message, "the kiosk had restarted, please try again", sizeof(ack.message));
+
+		xQueueSend(shared::commandAcks, &ack, 0);
 	}
 
 	static void poll() {
@@ -389,10 +426,20 @@ namespace network {
 
 		shared::status.setKioskLockedFor(answer["kioskLockedForSeconds"] | 0);
 
+		const bool firstPoll = !polledOnce;
+		polledOnce = true;
+
 		for (JsonObject command : answer["commands"].as<JsonArray>()) {
 			const char *id = command["id"] | "";
 
 			if (!id[0] || alreadySeen(id)) {
+				continue;
+			}
+
+			if (firstPoll) {
+				rememberCommand(id);
+				refuseOldCommand(id, command["type"] | "", command["slot"] | 0);
+
 				continue;
 			}
 
@@ -402,6 +449,12 @@ namespace network {
 			strlcpy(next.type, command["type"] | "", sizeof(next.type));
 			next.slot = command["slot"] | 0;
 
+			JsonObject params = command["params"];
+
+			next.on = params["on"] | false;
+			next.lockedAngle = params["lockedAngle"] | -1;
+			next.unlockedAngle = params["unlockedAngle"] | -1;
+
 			if (xQueueSend(shared::commands, &next, 0) != pdTRUE) {
 				// Kiosk busy — the server sends it again with the next poll.
 				break;
@@ -409,8 +462,7 @@ namespace network {
 
 			LOG("NET", "command %s for slot %u (%.8s…)", next.type, next.slot, next.id);
 
-			strlcpy(seenCommandIds[seenCommandNext], id, sizeof(seenCommandIds[0]));
-			seenCommandNext = (seenCommandNext + 1) % SEEN_COMMANDS;
+			rememberCommand(id);
 		}
 	}
 
@@ -433,6 +485,8 @@ namespace network {
 			item["doorClosed"] = snapshot.doorClosed;
 			item["itemPresent"] = snapshot.itemPresent;
 			item["servoLocked"] = snapshot.servoLocked;
+			item["lockedAngle"] = snapshot.lockedAngle;
+			item["unlockedAngle"] = snapshot.unlockedAngle;
 		}
 
 		JsonDocument answer;

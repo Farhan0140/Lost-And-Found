@@ -2,7 +2,8 @@
  * The messages for the person standing at an open locker.
  *
  * The kiosk's LCD shows the same step at the same time (`lcd` = its first two lines). The texts
- * of the LCD are in Esp32-Firmware-LCD16x2/src/LockerSteps.cpp: change them together.
+ * of the LCD are in src/LockerSteps.cpp of both firmware folders (Esp32-Firmware for the 20×4
+ * LCD, Esp32-Firmware-LCD16x2 for the 16×2 LCD): change them all together.
  *
  *     lockerMessage(report.lockerActivity)
  *     → { tone: 'warn', title: 'Item detected. Close the door', text: '…', lcd: ['Item detected!', 'Close the door'] }

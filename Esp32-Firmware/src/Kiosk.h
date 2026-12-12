@@ -6,13 +6,19 @@
  *
  * Keys:  0–9 type the code,  * deletes the last digit,  # sends the 6-digit code.
  *
- * Also executes staff commands from the server (force_open) and acknowledges them.
+ * While a locker is open, IDLE shows the step the person is at instead (LockerSteps.h):
+ * "Item detected! Close the door", and so on.
+ *
+ * Also executes staff commands from the server (force_open, servo_test, servo_angles) and
+ * acknowledges them.
  * Runs in the hardware loop (core 1); network requests go through the shared queues.
  */
 
 #pragma once
 
 #include <Arduino.h>
+
+#include "config.h"
 
 class Kiosk {
 public:
@@ -36,7 +42,7 @@ private:
 	uint32_t checkingSince = 0;
 
 	// A message screen (result of a code, or a staff command)
-	char message[4][21] = {};
+	char message[SCREEN_LINES][LCD_COLUMNS + 1] = {};
 	uint32_t messageUntil = 0;
 
 	uint32_t lastWarningBeepAt = 0;
@@ -45,6 +51,7 @@ private:
 	void submitCode();
 	void handleVerifyResult();
 	void handleCommands();
+	void handleLockerSteps();
 
 	void showMessage(uint32_t forMs, const char *line0, const char *line1, const char *line2, const char *line3);
 	void draw();

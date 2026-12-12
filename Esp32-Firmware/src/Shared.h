@@ -8,8 +8,9 @@
  *
  *   verifyRequests   hardware → network   a 6-digit code typed on the keypad
  *   verifyResults    network → hardware   what the server said about that code
- *   commands         network → hardware   admin commands from /poll (force_open)
+ *   commands         network → hardware   admin commands from /poll (force_open, servo_test, servo_angles)
  *   commandAcks      hardware → network   "done" / "failed" for a command
+ *   sessionResults   network → hardware   how a deposit / collection ended, decided by the server
  *   events           hardware → network   door / servo / sensor events to report
  *   status           both                 link state, timings, locker labels, sensor snapshot
  *
@@ -47,14 +48,22 @@ struct VerifyResult {
 
 struct DeviceCommand {
 	char id[40];
-	char type[20];                  // force_open
+	char type[20];                  // force_open · servo_test · servo_angles
 	uint8_t slot;
+	bool on;                        // servo_test: true = unlocked
+	int lockedAngle;                // servo_angles (-1 = missing)
+	int unlockedAngle;
 };
 
 struct CommandAck {
 	char id[40];
 	bool ok;
 	char message[64];
+};
+
+struct SessionResult {
+	char sessionId[40];
+	bool ok;                        // true = item stored / collected
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -121,6 +130,8 @@ struct LockerSnapshot {
 	bool doorClosed = true;
 	bool itemPresent = false;
 	bool servoLocked = true;
+	uint8_t lockedAngle = SERVO_LOCKED_ANGLE;
+	uint8_t unlockedAngle = SERVO_UNLOCKED_ANGLE;
 };
 
 class SharedStatus {
@@ -166,6 +177,7 @@ namespace shared {
 	extern QueueHandle_t verifyResults;    // VerifyResult
 	extern QueueHandle_t commands;         // DeviceCommand
 	extern QueueHandle_t commandAcks;      // CommandAck
+	extern QueueHandle_t sessionResults;   // SessionResult
 
 	extern EventQueue events;
 	extern SharedStatus status;

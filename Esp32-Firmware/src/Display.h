@@ -5,6 +5,8 @@
  *     display.show("Line 1", "Line 2", "", "Line 4");
  *     display.update();                        // every loop: repairs the screen when needed
  *
+ * All four lines of a screen are on the LCD at once.
+ *
  * Only the lines that changed are re-written, so calling show() every loop does not
  * flicker. Text is cut / padded to 20 characters, and anything the LCD has no character
  * for is replaced.
@@ -29,11 +31,14 @@ public:
 
 	bool available() const { return connected; }
 
-	/** Puts four lines on the screen (nullptr or "" = empty line). */
+	/** Sets the four lines of the screen (nullptr or "" = empty line). */
 	void show(const char *line0, const char *line1, const char *line2, const char *line3);
 
 	/** Call often: refreshes the screen, and reconnects an LCD that stopped answering. */
 	void update();
+
+	/** Repairs the screen with the next update(), not only every LCD_REFRESH_MS. */
+	void refreshSoon();
 
 	/** Writes a centred copy of `text` into `out` (LCD_COLUMNS + 1 bytes). */
 	static void center(char *out, const char *text);
@@ -42,8 +47,10 @@ private:
 	uint8_t address = 0;
 	bool connected = false;
 
-	// What should be on the screen, and which lines still have to be sent.
-	char lines[LCD_ROWS][LCD_COLUMNS + 1] = {};
+	// The four lines of the screen.
+	char lines[SCREEN_LINES][LCD_COLUMNS + 1] = {};
+
+	// Which rows of the LCD still have to be sent.
 	bool dirty[LCD_ROWS] = {};
 
 	uint32_t lastRefreshAt = 0;

@@ -26,7 +26,7 @@ namespace setupPortal {
 	// then the result is still shown after reconnecting to SmartFind-Setup and reloading.
 	static String lastReport;
 	static String lastReportKind;
-	static char lcdTitle[21] = "** SETUP MODE **";
+	static char lcdTitle[LCD_COLUMNS + 1] = "** SETUP MODE **";
 
 	// ─────────────────────────────────────────────────────────
 	//  The page
@@ -129,7 +129,6 @@ namespace setupPortal {
 		<thead><tr><th>Slot</th><th>Door</th><th>Item</th><th>Bolt</th><th>Test</th></tr></thead>
 		<tbody id="lockers"><tr><td colspan="5">Loading…</td></tr></tbody>
 	</table>
-	<p class="lead" id="driver"></p>
 
 	<h2>Finish</h2>
 	<form method="post" action="/restart" class="row">
@@ -279,10 +278,6 @@ namespace setupPortal {
 				row.appendChild(actions);
 				body.appendChild(row);
 			}
-
-			document.getElementById('driver').textContent = data.servoDriver
-				? 'Servo driver (PCA9685) found.'
-				: 'Servo driver (PCA9685) NOT found — check its wiring (SDA 21, SCL 22, address 0x40).';
 		} catch (error) {
 			// The kiosk is probably restarting.
 		}
@@ -381,13 +376,11 @@ namespace setupPortal {
 	}
 
 	static void showCredentialsOnLcd() {
-		char line1[21];
-		char line2[21];
+		char password[LCD_COLUMNS + 1];
 
-		snprintf(line1, sizeof(line1), "WiFi:%s", SETUP_AP_NAME);
-		snprintf(line2, sizeof(line2), "Pass: %s", apPassword);
+		snprintf(password, sizeof(password), "Pass: %s", apPassword);
 
-		display.show(lcdTitle, line1, line2, "Open 192.168.4.1");
+		display.show(lcdTitle, SETUP_AP_NAME, password, "Open 192.168.4.1");
 	}
 
 	// ─────────────────────────────────────────────────────────
@@ -398,7 +391,7 @@ namespace setupPortal {
 	static String checkConnection(bool &ok) {
 		ok = false;
 
-		display.show("** SETUP MODE **", "Checking Wi-Fi...", "", "");
+		display.show("** SETUP MODE **", "Checking Wi-Fi..", "", "");
 
 		LOG("SETUP", "joining \"%s\" to check the connection", settings->wifiSsid.c_str());
 
@@ -426,7 +419,7 @@ namespace setupPortal {
 		const bool secure = settings->serverUrl.startsWith("https://") && !settings->allowInsecure;
 
 		if (secure) {
-			display.show("** SETUP MODE **", "Setting the clock..", "", "");
+			display.show("** SETUP MODE **", "Setting clock...", "", "");
 
 			if (!network::syncClock(15000)) {
 				showCredentialsOnLcd();
@@ -436,7 +429,7 @@ namespace setupPortal {
 			}
 		}
 
-		display.show("** SETUP MODE **", "Asking the server..", "", "");
+		display.show("** SETUP MODE **", "Asking server...", "", "");
 
 		ApiClient api;
 		api.configure(*settings);
@@ -534,7 +527,7 @@ namespace setupPortal {
 		lastReport = String("Saved.\n") + report;
 		lastReportKind = ok ? "ok" : "bad";
 
-		strlcpy(lcdTitle, ok ? "Check OK: restart" : "Check FAILED", sizeof(lcdTitle));
+		strlcpy(lcdTitle, ok ? "OK: now restart" : "Check FAILED", sizeof(lcdTitle));
 		showCredentialsOnLcd();
 
 		sendPage(lastReport, lastReportKind.c_str());
@@ -570,9 +563,7 @@ namespace setupPortal {
 	}
 
 	static void handleSensors() {
-		String json = "{\"servoDriver\":";
-		json += lockers.servoDriverFound() ? "true" : "false";
-		json += ",\"lockers\":[";
+		String json = "{\"lockers\":[";
 
 		for (uint8_t slot = 1; slot <= LOCKER_COUNT; slot++) {
 			char label[8];
@@ -619,7 +610,7 @@ namespace setupPortal {
 
 		LOG("SETUP", "restart requested from the portal");
 
-		display.show("** SETUP MODE **", "", "Restarting...", "");
+		display.show("** SETUP MODE **", "Restarting...", "", "");
 
 		delay(500);
 		ESP.restart();
@@ -673,9 +664,6 @@ namespace setupPortal {
 			lockers.update();
 			buzzer.update();
 			display.update();
-
-			// Blink the status LED fast while in setup mode.
-			digitalWrite(STATUS_LED_PIN, (millis() / 150) % 2);
 
 			delay(2);
 		}

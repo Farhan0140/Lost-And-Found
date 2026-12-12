@@ -10,6 +10,7 @@ namespace shared {
 	QueueHandle_t verifyResults = nullptr;
 	QueueHandle_t commands = nullptr;
 	QueueHandle_t commandAcks = nullptr;
+	QueueHandle_t sessionResults = nullptr;
 
 	EventQueue events;
 	SharedStatus status;
@@ -21,6 +22,7 @@ namespace shared {
 		verifyResults = xQueueCreate(2, sizeof(VerifyResult));
 		commands = xQueueCreate(4, sizeof(DeviceCommand));
 		commandAcks = xQueueCreate(4, sizeof(CommandAck));
+		sessionResults = xQueueCreate(4, sizeof(SessionResult));
 
 		events.begin();
 		status.begin();

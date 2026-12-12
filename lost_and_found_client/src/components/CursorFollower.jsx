@@ -124,7 +124,7 @@ function Follower() {
 				style={{ willChange: 'transform' }}
 			>
 				<div
-					className="size-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-70 blur-2xl"
+					className="size-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-30 blur-2xl"
 					style={{
 						background:
 							'radial-gradient(circle, var(--glow) 0%, var(--glow-2) 35%, transparent 70%)',

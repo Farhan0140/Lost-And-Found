@@ -13,7 +13,7 @@
  *   done            item stored                        item collected
  *   failed          door closed without an item        door closed, item still inside
  *
- * The kiosk shows the same stages on its LCD (LockerSteps.cpp in the 16×2 firmware), and the
+ * The kiosk shows the same stages on its LCD (LockerSteps.cpp in both firmware folders), and the
  * website shows the texts in lost_and_found_client/src/lib/lockerActivity.js. Change them together.
  *
  * `done` and `failed` only ever come from the session's result (custody.service.js), never
